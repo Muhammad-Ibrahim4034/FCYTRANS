@@ -1,0 +1,6 @@
+org/acme/dto/UserInfo.class
+org/acme/MainResource.class
+org/acme/services/MainService.class
+org/acme/database/Datasources.class
+org/acme/dto/loginRequestDTO.class
+org/acme/dto/ApiResponse.class
