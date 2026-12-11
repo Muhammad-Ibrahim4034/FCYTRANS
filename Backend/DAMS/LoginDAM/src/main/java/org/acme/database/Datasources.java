@@ -2,7 +2,6 @@
 package org.acme.database;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -34,12 +33,6 @@ public class Datasources {
             logger.error("Failed to retrieve a database connection.");
             throw new SQLException("Failed to retrieve a database connection.");
         }
-        try (PreparedStatement schemaStatement =
-             connection.prepareStatement(
-                 "SET CURRENT SCHEMA = 'FCYTRANSACTION'")) {
-
-        schemaStatement.execute();
-    }
 
         return connection;
     }

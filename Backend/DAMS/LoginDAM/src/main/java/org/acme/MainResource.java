@@ -1,6 +1,9 @@
 package org.acme;
 
+import javax.print.DocFlavor.STRING;
+
 import org.acme.dto.ApiResponse;
+import org.acme.dto.BatchOpenResponseDTO;
 import org.acme.dto.UserInfo;
 import org.acme.dto.loginRequestDTO;
 import org.acme.services.MainService;
@@ -48,4 +51,28 @@ public class MainResource {
         }
     }
     
+    @POST 
+    @Path("/BatchOpen")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes (MediaType.APPLICATION_JSON)
+    public Response BatchOpen(BatchOpenResponseDTO batchOpenResponseDTO)
+    {
+        try
+        {
+            String batch = mainService.OpenBatch(batchOpenResponseDTO);
+            if (!"Batch Opened successfully".equals(batch)) {
+                return Response.status(Response.Status.OK)
+                .entity(new ApiResponse(null, batch, false))
+                .build();
+            }
+            return Response.ok(new ApiResponse(batchOpenResponseDTO.getBatchID(), batch, true)).build();
+        }
+        catch(Exception e)
+        {
+            System.err.println("Error during Batch Opening");
+            return Response.status(Response.Status.OK)
+            .entity(new ApiResponse(null, "Internal Server Error", false))
+            .build();
+        }
+    }
 }

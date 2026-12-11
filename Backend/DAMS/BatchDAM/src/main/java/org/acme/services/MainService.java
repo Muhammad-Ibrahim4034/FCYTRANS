@@ -21,14 +21,7 @@ public class MainService {
     @Inject 
     Datasources datasource;
 
-    public String OpenBatch(BatchOpenRequestDTO batchOpenRequestDTO)
-    {
-        try(Connection connection = datasource.getConnection())
-        {
-            String query = ""
-        }
-        return null;
-    }
+    
     
 }
 

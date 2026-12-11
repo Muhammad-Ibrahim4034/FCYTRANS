@@ -1,6 +1,11 @@
 /home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/MainResource.java
+/home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/QueryStore/LoginQuery.java
 /home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/database/Datasources.java
 /home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/dto/ApiResponse.java
+/home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/dto/BatchOpenResponseDTO.java
+/home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/dto/BatchStatus.java
 /home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/dto/UserInfo.java
 /home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/dto/loginRequestDTO.java
 /home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/services/MainService.java
+/home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/utils/ResponseParam.java
+/home/bahl/Documents/Interbranch FCY Transaction/Backend/DAMS/LoginDAM/src/main/java/org/acme/utils/Table.java
