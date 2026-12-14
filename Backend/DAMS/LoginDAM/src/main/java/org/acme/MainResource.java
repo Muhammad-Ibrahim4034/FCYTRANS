@@ -3,7 +3,8 @@ package org.acme;
 import javax.print.DocFlavor.STRING;
 
 import org.acme.dto.ApiResponse;
-import org.acme.dto.BatchOpenResponseDTO;
+import org.acme.dto.BatchRequestDTO;
+import org.acme.dto.BatchResponseDTO;
 import org.acme.dto.UserInfo;
 import org.acme.dto.loginRequestDTO;
 import org.acme.services.MainService;
@@ -55,17 +56,17 @@ public class MainResource {
     @Path("/BatchOpen")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
-    public Response BatchOpen(BatchOpenResponseDTO batchOpenResponseDTO)
+    public Response BatchOpen(BatchRequestDTO batchOpenRequestDTO)
     {
         try
         {
-            String batch = mainService.OpenBatch(batchOpenResponseDTO);
-            if (!"Batch Opened successfully".equals(batch)) {
+            BatchResponseDTO batch = mainService.OpenBatch(batchOpenRequestDTO);
+            if (!"Batch Opened successfully".equals(batch.getMessage())) {
                 return Response.status(Response.Status.OK)
-                .entity(new ApiResponse(null, batch, false))
+                .entity(new ApiResponse(null, batch.getMessage(), false))
                 .build();
             }
-            return Response.ok(new ApiResponse(batchOpenResponseDTO.getBatchID(), batch, true)).build();
+            return Response.ok(new ApiResponse(batch.getBatchID(), batch.getMessage(), true)).build();
         }
         catch(Exception e)
         {
