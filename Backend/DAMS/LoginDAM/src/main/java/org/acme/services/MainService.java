@@ -432,7 +432,7 @@ public class MainService {
     {
         try
         {
-            String query = "SELECT DR_AMOUNT, CR_AMOUNT  FROM BATCH WHERE USER_ID = ? AND BATCH_DATE = CURRENT DATE;";
+            String query = "SELECT DR_AMOUNT, CR_AMOUNT  FROM BATCH WHERE USER_ID = ? AND BATCH_DATE = CURRENT DATE AND BATCH_STATUS = 'OPEN' ORDER BY BATCH_ID DESC FETCH FIRST 1 ROW ONLY;";
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))  
             {
                 preparedStatement.setInt(1, batchRequestDTO.getUserID());
@@ -440,11 +440,11 @@ public class MainService {
                 {
                     if(resultSet.next())
                     {
-                        int dr = resultSet.getInt("DR_AMOUNT");
-                        int cr = resultSet.getInt("CR_AMOUNT");
+                        double dr = resultSet.getDouble("DR_AMOUNT");
+                        double cr = resultSet.getDouble("CR_AMOUNT");
 
-                        int sum = dr - cr;
-
+                        double sum = cr + dr;
+                        
                         if (sum == 0) {
                             return true;
                         }
@@ -473,6 +473,10 @@ public class MainService {
                     {
                         return new BatchResponseDTO(GetBatchID(batchRequestDTO, connection, "CLOSE"), "Batch Closed Successfully");
                     }
+                }
+                else
+                {
+                    return new BatchResponseDTO(-1, "Batch is not balance");
                 }
                 
             }
