@@ -38,7 +38,19 @@ public class BatchQuery {
     public Map<String, String> UpdateStatus(BatchRequestDTO batchOpenRequestDTO)
     {
         Map<String,String> queryMapObj = new HashMap<>();
-        String query = "UPDATE BATCH SET BATCH_STATUS = ? WHERE USER_ID = ? AND BATCH_DATE = CURRENT DATE AND BATCH_STATUS IN(?, ?);";
+        String query = """
+            UPDATE FCYTRANSACTION.BATCH
+            SET BATCH_STATUS = ?
+            WHERE BATCH_ID = (
+                SELECT BATCH_ID
+                FROM FCYTRANSACTION.BATCH
+                WHERE USER_ID = ?
+                AND BATCH_DATE = CURRENT DATE
+                AND BATCH_STATUS IN (?, ?)
+                ORDER BY BATCH_ID DESC
+                FETCH FIRST 1 ROW ONLY
+            )
+            """;        
         loggerObj.info("QUERY _____ "+query);
         queryMapObj.put("queryString",query);
         queryMapObj.put("errorMessage","TieUp 201: No Data Found Against ");
@@ -49,7 +61,12 @@ public class BatchQuery {
     public Map<String, String> GetStatus(BatchRequestDTO batchOpenRequestDTO)
     {
         Map<String,String> queryMapObj = new HashMap<>();
-        String query = "SELECT BATCH_STATUS FROM BATCH WHERE USER_ID = ? AND BATCH_DATE = CURRENT DATE;";
+        String query = "SELECT BATCH_STATUS\n" + //
+                        "FROM FCYTRANSACTION.BATCH\n" + //
+                        "WHERE USER_ID = ?\n" + //
+                        "AND BATCH_DATE = CURRENT DATE\n" + //
+                        "ORDER BY BATCH_ID DESC\n" + //
+                        "FETCH FIRST 1 ROW ONLY";
         loggerObj.info("QUERY _____ "+query);
         queryMapObj.put("queryString",query);
         queryMapObj.put("errorMessage","TieUp 201: No Data Found Against ");

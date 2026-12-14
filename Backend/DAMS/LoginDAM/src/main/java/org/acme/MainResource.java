@@ -66,7 +66,10 @@ public class MainResource {
                 .entity(new ApiResponse(null, batch.getMessage(), false))
                 .build();
             }
-            return Response.ok(new ApiResponse(batch.getBatchID(), batch.getMessage(), true)).build();
+            else
+            {
+                return Response.ok(new ApiResponse(batch.getBatchID(), batch.getMessage(), true)).build();
+            }
         }
         catch(Exception e)
         {
@@ -74,6 +77,36 @@ public class MainResource {
             return Response.status(Response.Status.OK)
             .entity(new ApiResponse(null, "Internal Server Error", false))
             .build();
+        }
+    }
+
+
+    @POST 
+    @Path("/BatchClose")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes (MediaType.APPLICATION_JSON)
+    public Response BatchClose(BatchRequestDTO batchRequestDTO)
+    {
+        try 
+        {
+            BatchResponseDTO batch = mainService.CloseBatch(batchRequestDTO);
+            if ("Error Closing Batch".equals(batch.getMessage())) 
+            {
+                return Response.status(Response.Status.OK)
+                .entity(new ApiResponse(null, batch.getMessage(), false))
+                .build();
+            }
+            else
+            {
+                return Response.ok(new ApiResponse(batch.getBatchID(), batch.getMessage(), true)).build();
+            }
+        } 
+        catch (Exception e) 
+        {
+            System.err.println("Error during Batch Opening");
+            return Response.status(Response.Status.OK)
+            .entity(new ApiResponse(null, "Internal Server Error", false))
+            .build();        
         }
     }
 }
