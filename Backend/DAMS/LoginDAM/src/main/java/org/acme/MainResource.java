@@ -7,7 +7,11 @@ import org.acme.dto.BatchRequestDTO;
 import org.acme.dto.BatchResponseDTO;
 import org.acme.dto.UserInfo;
 import org.acme.dto.loginRequestDTO;
+import org.acme.dto.AccountDetails;
+import org.acme.dto.AccountRequestDTO;
 import org.acme.services.MainService;
+import org.acme.services.AccountService;
+
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -26,6 +30,9 @@ public class MainResource {
 
     @Inject 
     MainService mainService;
+
+    @Inject 
+    AccountService accountService;
 
     @POST 
     @Path("/Login")
@@ -107,6 +114,150 @@ public class MainResource {
             return Response.status(Response.Status.OK)
             .entity(new ApiResponse(null, "Internal Server Error", false))
             .build();        
+        }
+    }
+
+    @POST
+    @Path("/GetAccountDetails")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response GetAccountDetails(AccountRequestDTO request) {
+
+        try {
+
+            // 1. Validate request
+            if (request == null) {
+                return Response.ok(
+                        new ApiResponse(null, "Invalid Request", false)
+                ).build();
+            }
+
+            // 2. Validate branch code
+            if (request.getBranchCode() == null ||request.getCurrencyCode().trim().isEmpty()) {
+                return Response.ok(
+                        new ApiResponse(null, "Invalid Branch Code", false)
+                ).build();
+            }
+
+            // 3. Validate currency code
+            if (request.getCurrencyCode() == null ||
+                    request.getCurrencyCode().trim().isEmpty()) {
+
+                return Response.ok(
+                        new ApiResponse(null, "Currency Code is required", false)
+                ).build();
+            }
+
+            String currencyCode =
+                    request.getCurrencyCode().trim().toUpperCase();
+
+            if (currencyCode == null ||currencyCode.trim().isEmpty()) {
+
+                return Response.ok(
+                        new ApiResponse(null, "Invalid Currency Code", false)
+                ).build();
+            }
+
+            // 4. Validate account number
+            String accountNumber = request.getAccountNumber();
+
+            if (accountNumber == null ||
+                    accountNumber.trim().isEmpty()) {
+
+                return Response.ok(
+                        new ApiResponse(null, "Account Number is required", false)
+                ).build();
+            }
+
+            accountNumber = accountNumber.trim();
+
+            // 5. Validate account number format
+            // Expected: 1047-0071-013021-01-7
+
+            String regex = "^\\d{4}-\\d{4}-\\d{6}-\\d{2}-\\d$";
+
+            if (!accountNumber.matches(regex)) {
+
+                return Response.ok(
+                        new ApiResponse(
+                                null,
+                                "Invalid Account Number Format. Expected XXXX-XXXX-XXXXXX-XX-X",
+                                false
+                        )
+                ).build();
+            }
+
+            // 6. Split account number
+
+            String[] parts = accountNumber.split("-");
+
+            String accountBranchCode = parts[0];
+            // System.out.println(accountBranchCode+"iii"+request.getBranchCode());
+
+            String accountTypeId = parts[1];
+
+            String customerNo = parts[2];
+
+            String runNo = parts[3];
+
+            String checkDigit = parts[4];
+
+            System.out.println(accountBranchCode+accountTypeId+customerNo+runNo+checkDigit);
+
+            // 7. Validate branch code
+
+            if (!accountBranchCode.equals(request.getBranchCode())) {
+
+                return Response.ok(
+                        new ApiResponse(
+                                null,
+                                "Branch Code does not match Account Number",
+                                false
+                        )
+                ).build();
+            }
+
+            // 8. Fetch account details
+
+            AccountDetails account = accountService.GetAccountDetails(
+                    accountBranchCode,
+                    accountTypeId,
+                    customerNo,
+                    runNo,
+                    checkDigit,
+                    currencyCode
+            );
+
+            // 9. Validate account existence
+
+            if (account == null) {
+
+                return Response.ok(
+                        new ApiResponse(null, "Account Not Found", false)
+                ).build();
+            }
+
+            // 10. Success response
+
+            return Response.ok(
+                    new ApiResponse(
+                            account,
+                            "Account Details Fetched Successfully",
+                            true
+                    )
+            ).build();
+
+        } catch (Exception ex) {
+
+            ex.printStackTrace();
+
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(new ApiResponse(
+                            null,
+                            "Internal Server Error",
+                            false
+                    ))
+                    .build();
         }
     }
 }
