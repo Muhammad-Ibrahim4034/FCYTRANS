@@ -8,14 +8,14 @@ public class BatchResponseDTO {
 
     @Table(column = "BATCH_ID")
     @ResponseParam(name = "batchID")
-    int batchID;
+    String batchID;
 
     String message;
     
-    public int getBatchID() {
+    public String getBatchID() {
         return batchID;
     }
-    public void setBatchID(int batchID) {
+    public void setBatchID(String batchID) {
         this.batchID = batchID;
     }
 
@@ -25,7 +25,7 @@ public class BatchResponseDTO {
     public void setMessage(String message) {
         this.message = message;
     }
-    public BatchResponseDTO(int batchID, String message) {
+    public BatchResponseDTO(String batchID, String message) {
         this.batchID = batchID;
         this.message = message;
     }

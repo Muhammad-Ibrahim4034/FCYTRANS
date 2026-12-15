@@ -56,14 +56,15 @@ public class MainService {
             String query = queryMapObj.get("queryString");
 
             try(PreparedStatement preparedStatement = connection.prepareStatement(query)){
-                preparedStatement.setInt(1, loginRequestDTO.getUserID());
+                preparedStatement.setString(1, loginRequestDTO.getUserID());
                 preparedStatement.setString(2, loginRequestDTO.getPassword());
+                preparedStatement.setString(3, loginRequestDTO.getBranchID());
 
                 try(ResultSet resultSet = preparedStatement.executeQuery())
                 {
                     if (resultSet.next()) {
                         UserInfo user = new UserInfo(
-                        resultSet.getInt("USER_ID"), 
+                        resultSet.getString("USER_ID"), 
                         resultSet.getString("NAME"), 
                         resultSet.getString("LAST_LOGGED_IN"));
 
@@ -94,7 +95,10 @@ public class MainService {
             String query = queryMapObj.get("queryString");
 
             try(PreparedStatement preparedStatement = connection.prepareStatement(query)){
-                preparedStatement.setInt(1, loginRequestDTO.getUserID());
+                preparedStatement.setString(1, loginRequestDTO.getUserID());
+                preparedStatement.setString(2, loginRequestDTO.getPassword());
+                preparedStatement.setString(3, loginRequestDTO.getBranchID());
+
                 int rowsUpdated = preparedStatement.executeUpdate();
 
                 if (rowsUpdated > 0) {
@@ -145,7 +149,7 @@ public class MainService {
             else if (!UserExists(batchOpenRequestDTO, connection)) 
             {
                     logger.info("User Does Not Exists");
-                    return new BatchResponseDTO(-1, "User Does Not Exists");
+                    return new BatchResponseDTO(null, "User Does Not Exists");
             }
                 
             else if (!UserBatchAlreadyOpen(batchOpenRequestDTO, connection)) 
@@ -164,8 +168,8 @@ public class MainService {
                     }
                     try(PreparedStatement preparedStatement = connection.prepareStatement(query))
                     {
-                        preparedStatement.setInt(1, batchOpenRequestDTO.getUserID());
-                        preparedStatement.setInt(2, batchOpenRequestDTO.getBranchID());
+                        preparedStatement.setString(1, batchOpenRequestDTO.getUserID());
+                        preparedStatement.setString(2, batchOpenRequestDTO.getBranchID());
                         int rowsUpdated = preparedStatement.executeUpdate();
                         
                         if (rowsUpdated > 0) {
@@ -181,7 +185,7 @@ public class MainService {
                 }
                 else
                 {
-                    return new BatchResponseDTO(-1, "User Already have an Open Batch");
+                    return new BatchResponseDTO(null, "User Already have an Open Batch");
                 }
             
                 // else
@@ -197,12 +201,12 @@ public class MainService {
             throw new RuntimeException(e);
 
         }
-        return new BatchResponseDTO(-1, "Unexpected error occurred while opening batch");
+        return new BatchResponseDTO(null, "Unexpected error occurred while opening batch");
     }
 
 
     
-    public Integer GetBatchID(BatchRequestDTO batchOpenRequestDTO, Connection connection, String status)
+    public String GetBatchID(BatchRequestDTO batchOpenRequestDTO, Connection connection, String status)
     {
         String selectQuery = """
             SELECT BATCH_ID
@@ -215,8 +219,8 @@ public class MainService {
 
         try (PreparedStatement ps = connection.prepareStatement(selectQuery)) {
 
-            ps.setInt(1, batchOpenRequestDTO.getUserID());
-            ps.setInt(2, batchOpenRequestDTO.getBranchID());
+            ps.setString(1, batchOpenRequestDTO.getUserID());
+            ps.setString(2, batchOpenRequestDTO.getBranchID());
             ps.setString(3, status);
             try (ResultSet rs = ps.executeQuery()) {
                 logger.info("Inside RS");
@@ -226,7 +230,7 @@ public class MainService {
                 {
                                     logger.info("Inside RS Next");
 
-                    int batchID = rs.getInt("BATCH_ID");
+                    String batchID = rs.getString("BATCH_ID");
                     logger.info(batchID);
                     return batchID;   
                 }
@@ -239,7 +243,7 @@ public class MainService {
         }
         logger.info("test");
 
-        return -1;
+        return null;
     }
     // public Boolean CheckPending(batchOpenRequestDTO batchOpenRequestDTO)
     // {
@@ -267,7 +271,10 @@ public class MainService {
 
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))
             {
-                preparedStatement.setInt(1, batchOpenRequestDTO.getUserID());
+                preparedStatement.setString(1, batchOpenRequestDTO.getUserID());
+                preparedStatement.setString(2, batchOpenRequestDTO.getPassword());
+                preparedStatement.setString(3, batchOpenRequestDTO.getBranchID());
+
                 try(ResultSet resultSet = preparedStatement.executeQuery())
                 {
                     if(resultSet.next())
@@ -297,7 +304,7 @@ public class MainService {
 
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))
             {
-                preparedStatement.setInt(1, batchOpenRequestDTO.getUserID());
+                preparedStatement.setString(1, batchOpenRequestDTO.getUserID());
                 preparedStatement.setString(2, "OPEN");
                 try(ResultSet resultSet = preparedStatement.executeQuery())
                 {
@@ -331,7 +338,7 @@ public class MainService {
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))
             {
                 preparedStatement.setString(1, setStatus);
-                preparedStatement.setInt(2, batchOpenRequestDTO.getUserID());
+                preparedStatement.setString(2, batchOpenRequestDTO.getUserID());
                 preparedStatement.setString(3, s2);
                 preparedStatement.setString(4, s3);
                 int rowsUpdated = preparedStatement.executeUpdate();
@@ -358,14 +365,15 @@ public class MainService {
 
             Map<String, String> queryMapObj = null;
 
-            queryMapObj = userQuery.CheckUserandPassword();
+            queryMapObj = userQuery.CheckUser();
 
             String query = queryMapObj.get("queryString");
 
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))
             {
-                preparedStatement.setInt(1, batchOpenRequestDTO.getUserID());
+                preparedStatement.setString(1, batchOpenRequestDTO.getUserID());
                 preparedStatement.setString(2, batchOpenRequestDTO.getPassword());
+                preparedStatement.setString(3, batchOpenRequestDTO.getBranchID());
                 try(ResultSet resultSet = preparedStatement.executeQuery())
                 {
                     if (resultSet.next()) {
@@ -398,7 +406,7 @@ public class MainService {
 
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))
             {
-                preparedStatement.setInt(1, batchOpenRequestDTO.getUserID());
+                preparedStatement.setString(1, batchOpenRequestDTO.getUserID());
                 
                 try(ResultSet resultSet = preparedStatement.executeQuery())
                 {
@@ -435,7 +443,7 @@ public class MainService {
             String query = "SELECT DR_AMOUNT, CR_AMOUNT  FROM BATCH WHERE USER_ID = ? AND BATCH_DATE = CURRENT DATE AND BATCH_STATUS = 'OPEN' ORDER BY BATCH_ID DESC FETCH FIRST 1 ROW ONLY;";
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))  
             {
-                preparedStatement.setInt(1, batchRequestDTO.getUserID());
+                preparedStatement.setString(1, batchRequestDTO.getUserID());
                 try(ResultSet resultSet = preparedStatement.executeQuery())
                 {
                     if(resultSet.next())
@@ -465,26 +473,33 @@ public class MainService {
     {
         try(Connection connection = datasource.getConnection()) 
         { 
-            if("OPEN".equals(BatchStatus(batchRequestDTO, connection)))
+            
+            if(("OPEN".equals(BatchStatus(batchRequestDTO, connection))) && (UserExists(batchRequestDTO, connection)))
             {
                 if (IsBatchBalanced(batchRequestDTO, connection)) 
                 {
+                    String batchID = GetBatchID(batchRequestDTO, connection, "OPEN");
                     if(BatchOpenedORCLOSED("CLOSE", "OPEN", "OPEN", batchRequestDTO, connection))
                     {
-                        return new BatchResponseDTO(GetBatchID(batchRequestDTO, connection, "CLOSE"), "Batch Closed Successfully");
+                        return new BatchResponseDTO(batchID, "Batch Closed Successfully");
                     }
                 }
                 else
                 {
-                    return new BatchResponseDTO(-1, "Batch is not balance");
+                    return new BatchResponseDTO(null, "Batch is not balance");
                 }
                 
             }
-            else if("CLOSE".equals(BatchStatus(batchRequestDTO, connection)))
+            else if(("CLOSE".equals(BatchStatus(batchRequestDTO, connection))) && (UserExists(batchRequestDTO, connection)))
             {
-                return new BatchResponseDTO(-1, "User does not have any open batch");
+                return new BatchResponseDTO(null, "User does not have any open batch");
             }
-            return new BatchResponseDTO(-1, "Error Closing Batch");
+            else if(!UserExists(batchRequestDTO, connection))
+            {
+                return new BatchResponseDTO(null, "User does not exists");
+
+            }
+            return new BatchResponseDTO(null, "Error Closing Batch");
         } catch (Exception e) {
             
             logger.error("Unexpected error occurred while checking batch balance" + batchRequestDTO.toString(), e);

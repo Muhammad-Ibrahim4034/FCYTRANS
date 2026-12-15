@@ -16,20 +16,11 @@ public class UserQuery {
     public Map<String, String> CheckUser()
     {
         Map<String,String> queryMapObj = new HashMap<>();
-        String query = "SELECT USER_ID FROM USERS WHERE USER_ID = ?";
+        String query = "SELECT USER_ID FROM USERS WHERE USER_ID = ? AND PASSWORD_HASH = ? AND BRANCH_CODE = ?";
         loggerObj.info("QUERY _____ "+query);
         queryMapObj.put("queryString",query);
         queryMapObj.put("errorMessage","TieUp 201: No Data Found Against ");
         return queryMapObj;
     }
 
-    public Map<String, String> CheckUserandPassword()
-    {
-        Map<String,String> queryMapObj = new HashMap<>();
-        String query = "SELECT USER_ID FROM USERS u WHERE USER_ID = ? AND PASSWORD_HASH = ?;";
-        loggerObj.info("QUERY _____ "+query);
-        queryMapObj.put("queryString",query);
-        queryMapObj.put("errorMessage","TieUp 201: No Data Found Against ");
-        return queryMapObj;
-    }
 }

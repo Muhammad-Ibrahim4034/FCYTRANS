@@ -1,19 +1,19 @@
 package org.acme.dto;
 
 public class loginRequestDTO {
-    int branchID;
-    int userID;
+    String branchID;
+    String userID;
     String password;
-    public int getBranchID() {
+    public String getBranchID() {
         return branchID;
     }
-    public void setBranchID(int branchID) {
+    public void setBranchID(String branchID) {
         this.branchID = branchID;
     }
-    public int getUserID() {
+    public String getUserID() {
         return userID;
     }
-    public void setUserID(int userID) {
+    public void setUserID(String userID) {
         this.userID = userID;
     }
     public String getPassword() {
@@ -22,7 +22,7 @@ public class loginRequestDTO {
     public void setPassword(String password) {
         this.password = password;
     }
-    public loginRequestDTO(int branchID, int userID, String password) {
+    public loginRequestDTO(String branchID, String userID, String password) {
         this.branchID = branchID;
         this.userID = userID;
         this.password = password;

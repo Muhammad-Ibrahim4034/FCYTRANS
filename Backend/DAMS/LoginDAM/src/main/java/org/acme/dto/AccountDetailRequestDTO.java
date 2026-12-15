@@ -1,15 +1,15 @@
 package org.acme.dto;
 
 public class AccountDetailRequestDTO {
-    int branchCD;
+    String branchCD;
     String currencyCode;
     String accNo;
 
-    
-    public int getBranchCD() {
+
+    public String getBranchCD() {
         return branchCD;
     }
-    public void setBranchCD(int branchCD) {
+    public void setBranchCD(String branchCD) {
         this.branchCD = branchCD;
     }
     public String getCurrencyCode() {
@@ -24,7 +24,7 @@ public class AccountDetailRequestDTO {
     public void setAccNo(String accNo) {
         this.accNo = accNo;
     }
-    public AccountDetailRequestDTO(int branchCD, String currencyCode, String accNo) {
+    public AccountDetailRequestDTO(String branchCD, String currencyCode, String accNo) {
         this.branchCD = branchCD;
         this.currencyCode = currencyCode;
         this.accNo = accNo;

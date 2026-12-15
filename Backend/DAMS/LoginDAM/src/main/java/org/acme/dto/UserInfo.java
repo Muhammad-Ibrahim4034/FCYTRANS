@@ -2,21 +2,21 @@ package org.acme.dto;
 
 public class UserInfo {
 
-    int userID;
+    String userID;
     String Name;
-    public UserInfo(int userID, String name, String lastlogin) {
+    public UserInfo(String userID, String name, String lastlogin) {
         this.userID = userID;
         Name = name;
         Lastlogin = lastlogin;
     }
-    public int getUserID() {
+    public String getUserID() {
         return userID;
     }
     @Override
     public String toString() {
         return "UserInfo [userID=" + userID + ", Name=" + Name + ", Lastlogin=" + Lastlogin + "]";
     }
-    public void setUserID(int userID) {
+    public void setUserID(String userID) {
         this.userID = userID;
     }
     public String getName() {
