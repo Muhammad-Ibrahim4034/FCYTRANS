@@ -14,11 +14,13 @@ public class SplitAccNo {
 
     public static SplitAccNo splitAccNo(String accNo) {
 
+        System.out.println("Testing split");
         String[] accountParts = accNo.split("\\s*-\\s*");
 
         if (accountParts.length != 5) {
             throw new IllegalArgumentException("Invalid account number format");
         }
+        System.out.println("Testing split 2");
 
         SplitAccNo account = new SplitAccNo();
 
@@ -27,6 +29,7 @@ public class SplitAccNo {
         account.CustomerNo = accountParts[2];
         account.runNo = accountParts[3];
         account.checkDigit = accountParts[4];
+        System.out.println("Testing split 3");
 
         return account;
     }

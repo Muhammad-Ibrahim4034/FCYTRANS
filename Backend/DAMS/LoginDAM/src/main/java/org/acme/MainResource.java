@@ -1,12 +1,18 @@
 package org.acme;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import javax.print.DocFlavor.STRING;
 
+import org.acme.dto.AccountDetailRequestDTO;
+import org.acme.dto.AccountDetailResponseDTO;
 import org.acme.dto.ApiResponse;
 import org.acme.dto.BatchRequestDTO;
 import org.acme.dto.BatchResponseDTO;
 import org.acme.dto.UserInfo;
 import org.acme.dto.loginRequestDTO;
+import org.acme.services.ChequeService;
 import org.acme.services.MainService;
 
 import jakarta.inject.Inject;
@@ -26,6 +32,9 @@ public class MainResource {
 
     @Inject 
     MainService mainService;
+
+    @Inject 
+    ChequeService chequeService;
 
     @POST 
     @Path("/Login")
@@ -103,10 +112,54 @@ public class MainResource {
         } 
         catch (Exception e) 
         {
-            System.err.println("Error during Batch Opening");
+            System.err.println("Error during Batch Closing");
             return Response.status(Response.Status.OK)
             .entity(new ApiResponse(null, "Internal Server Error", false))
             .build();        
+        }
+    }
+
+
+
+    @GET 
+    @Path("/GetAccount")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes (MediaType.APPLICATION_JSON)
+    public Response GetAccount(AccountDetailRequestDTO accountDetailRequestDTO)
+    {
+        try 
+        {
+            System.out.println("Testing");
+            AccountDetailResponseDTO acc = chequeService.getAccountDetails(accountDetailRequestDTO);
+            System.out.println("Testing2");
+
+            if(acc.getAccNo() == null)
+            {
+                return Response.status(Response.Status.OK)
+                        .entity(new ApiResponse(null, acc.getMessage(), false))
+                        .build();
+            }
+            else
+            {
+                Map<String, Object> data = new LinkedHashMap<>();
+
+                data.put("accNo", acc.getAccNo());
+                data.put("title", acc.getTitle());
+                data.put("currencyCode", acc.getCurrencyCode());
+                data.put("IBAN", acc.getIBAN());
+                data.put("accType", acc.getAccType());
+                data.put("cnicExp", acc.getCnicExp());
+
+
+                return Response.ok(new ApiResponse(data, acc.getMessage(), true)).build();
+            }
+        } 
+        catch (Exception e) 
+        {
+            System.err.println("Error during Account Opening");
+            return Response.status(Response.Status.OK)
+            .entity(new ApiResponse(null, "Internal Server Error", false))
+            .build();           
         }
     }
 }

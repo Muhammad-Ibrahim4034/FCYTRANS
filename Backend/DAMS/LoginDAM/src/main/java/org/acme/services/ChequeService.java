@@ -27,37 +27,68 @@ public class ChequeService {
 
     public AccountDetailResponseDTO getAccountDetails(AccountDetailRequestDTO accountDetailRequestDTO)
     {
-        SplitAccNo account = SplitAccNo.splitAccNo(accountDetailRequestDTO.getAccNo());
+        if (accountDetailRequestDTO.getAccNo().length() == 21) 
+        {
+            SplitAccNo account = SplitAccNo.splitAccNo(accountDetailRequestDTO.getAccNo());
+        }
+        else if(accountDetailRequestDTO.getAccNo().length() == 24)
+        {
+            //get account number from IBAN
+        }
+
+        if (!accountDetailRequestDTO.getBranchCD().equals(account.getBranchCode())) 
+        {
+            return new AccountDetailResponseDTO(null, null, null, null, 
+                                                null, null, "Account Does not Exist");
+        }
 
         try(Connection connection = datasource.getConnection())
         {
             AccountNo accNO = AccountExists(accountDetailRequestDTO, connection, account);
             if (accNO.getAccStatus()) 
             {
-
-                
-                                
-                return new AccountDetailResponseDTO(AddDashes(accNO.getMessage()), null, null, null, null, null);
+                return getDetails(accountDetailRequestDTO, connection, account,accNO.getMessage());
             }
+            else if(accNO.getMessage().startsWith("Account is "))
+            {
+                return new AccountDetailResponseDTO(null, null, null, null, 
+                                                    null, null, accNO.getMessage());
+            }
+            else
+            {
+                return new AccountDetailResponseDTO(null, null, null, null, 
+                                                    null, null, "Account Does not Exists");
+            }
+
         } 
         catch (Exception e) 
         {
             loggerObj.error("Unexpected error occurred while getting Account details" + accountDetailRequestDTO.toString(), e);
             throw new RuntimeException(e);           
-        }
-
-        
+        } 
 
     }
 
-    public AccountDetailResponseDTO getDetails(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection, SplitAccNo account)
+    public String getAccNoFromIBAN(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection, String IBAN)
+    {
+        String query = """
+                SELECT BRANCH_CODE, ACCOUNT_TYPE_ID, CUSTOMER_NO, RUN_NO, CHECK_DIGIT  
+                FROM ACCOUNT WHERE IBAN = ?;
+                """;
+    }
+
+    public AccountDetailResponseDTO getDetails(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection, SplitAccNo account,String accountNo)
     {
         String query = """                        
-                        SELECT a.ACCOUNT_TITLE, a.CURRENCY_CODE , c.CURRENCY_NAME, a.IBAN, a.ACCOUNT_TYPE_ID, at2.ACCOUNT_TYPE_NAME, c2.CNIC_EXPIRY  FROM ACCOUNT a
+                        SELECT a.ACCOUNT_TITLE AS ACCOUNT_TITLE, a.CURRENCY_CODE AS CURRENCY_CODE, 
+                        c.CURRENCY_NAME AS CURRENCY_NAME, a.IBAN AS IBAN, 
+                        a.ACCOUNT_TYPE_ID AS ACCOUNT_TYPE_ID, at2.ACCOUNT_TYPE_NAME AS ACCOUNT_TYPE_NAME, 
+                        c2.CNIC_EXPIRY AS CNIC_EXPIRY FROM ACCOUNT a
                         INNER JOIN CURRENCY c ON a.CURRENCY_CODE = c.CURRENCY_CODE 
                         INNER JOIN ACCOUNT_TYPE at2 ON a.ACCOUNT_TYPE_ID = AT2.ACCOUNT_TYPE_ID 
                         INNER JOIN CUSTOMER c2 ON c2.CUSTOMER_NO = a.CUSTOMER_NO 
-                        WHERE a.BRANCH_CODE = ? AND a.ACCOUNT_TYPE_ID = ? AND a.CUSTOMER_NO = ? AND a.RUN_NO = ? AND a.CHECK_DIGIT = ?;""";
+                        WHERE a.BRANCH_CODE = ? AND a.ACCOUNT_TYPE_ID = ? AND a.CUSTOMER_NO = ? AND a.RUN_NO = ? 
+                        AND a.CHECK_DIGIT = ? AND a.CURRENCY_CODE = ?;""";
                 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
@@ -66,25 +97,24 @@ public class ChequeService {
             preparedStatement.setString(3, account.getCustomerNo());
             preparedStatement.setString(4, account.getRunNo());
             preparedStatement.setString(5, account.getCheckDigit());
+            preparedStatement.setString(6, accountDetailRequestDTO.getCurrencyCode());
 
             try(ResultSet resultSet = preparedStatement.executeQuery())
             {
                 if (resultSet.next()) 
                 {
-                    String accNo = CombineAccNo(resultSet.getString("a.BRANCH_CODE"),resultSet.getString("a.ACCOUNT_TYPE_ID")
-                                        ,resultSet.getString("a.CUSTOMER_NO"),resultSet.getString("a.RUN_NO")
-                                        ,resultSet.getString("a.CHECK_DIGIT"));
-
-                    return new AccountDetailResponseDTO(AddDashes(accNo), 
-                                                        resultSet.getString("a.ACCOUNT_TITLE"), 
-                                                        (resultSet.getString("c.CURRENCY_NAME")+"-"+resultSet.getString("a.CURRENCY_CODE")), 
-                                                        resultSet.getString("a.IBAN"), 
-                                                        (resultSet.getString("at2.ACCOUNT_TYPE_NAME")+"-"+resultSet.getString("a.ACCOUNT_TYPE_ID")), 
-                                                        resultSet.getString("c2.CNIC_EXPIRY"));  
+                    return new AccountDetailResponseDTO(AddDashes(accountNo), 
+                                                        resultSet.getString("ACCOUNT_TITLE"), 
+                                                        (resultSet.getString("CURRENCY_NAME")+"-"+resultSet.getString("CURRENCY_CODE")), 
+                                                        resultSet.getString("IBAN"), 
+                                                        (resultSet.getString("ACCOUNT_TYPE_NAME")+"-"+resultSet.getString("ACCOUNT_TYPE_ID")), 
+                                                        resultSet.getString("CNIC_EXPIRY"),
+                                                        "Account Details Fetched");  
                 }
                 
             }
-            return null;
+            return new AccountDetailResponseDTO(null, null, null, null, 
+                                                null, null, "Unexpected error occurred while getting Account details");
         } 
         catch (Exception e) 
         {
@@ -108,13 +138,16 @@ public class ChequeService {
     {
         
         String query = """
-                    SELECT a.BRANCH_CODE, a.ACCOUNT_TYPE_ID, a.CUSTOMER_NO, a.RUN_NO, a.CHECK_DIGIT, as2.AS_NAME FROM ACCOUNT a 
+                    SELECT a.BRANCH_CODE AS BRANCH_CODE, a.ACCOUNT_TYPE_ID AS ACCOUNT_TYPE_ID,
+                    a.CUSTOMER_NO AS CUSTOMER_NO, a.RUN_NO AS RUN_NO, a.CHECK_DIGIT AS CHECK_DIGIT, 
+                    as2.AS_NAME AS AS_NAME FROM ACCOUNT a 
                     INNER JOIN ACCOUNT_STATUS_MAPPING asm 
                     ON a.BRANCH_CODE = asm.BRANCH_CODE AND a.ACCOUNT_TYPE_ID = asm.ACCOUNT_TYPE_ID 
                     AND a.CUSTOMER_NO = asm.CUSTOMER_NO AND a.RUN_NO = asm.RUN_NO AND a.CHECK_DIGIT = asm.CHECK_DIGIT
                     INNER JOIN ACCOUNT_STATUS as2
                     ON asm.AS_CODE = as2.AS_CODE 
-                    WHERE a.BRANCH_CODE = ? AND a.ACCOUNT_TYPE_ID = ? AND a.CUSTOMER_NO = ? AND a.RUN_NO = ? AND a.CHECK_DIGIT = ?;""";
+                    WHERE a.BRANCH_CODE = ? AND a.ACCOUNT_TYPE_ID = ? AND a.CUSTOMER_NO = ? AND a.RUN_NO = ? 
+                    AND a.CHECK_DIGIT = ? AND a.CURRENCY_CODE = ?;""";
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))        
         {
             preparedStatement.setString(1, account.getBranchCode());
@@ -122,21 +155,22 @@ public class ChequeService {
             preparedStatement.setString(3, account.getCustomerNo());
             preparedStatement.setString(4, account.getRunNo());
             preparedStatement.setString(5, account.getCheckDigit());
+            preparedStatement.setString(6, accountDetailRequestDTO.getCurrencyCode());
 
             try(ResultSet resultSet = preparedStatement.executeQuery())
             {
                 if (resultSet.next()) 
                 {
-                    if ("ACTIVE".equals(resultSet.getString("as2.AS_NAME"))) 
+                    if ("ACTIVE".equals(resultSet.getString("AS_NAME"))) 
                     {
-                        String accNo = CombineAccNo(resultSet.getString("a.BRANCH_CODE"),resultSet.getString("a.ACCOUNT_TYPE_ID")
-                                        ,resultSet.getString("a.CUSTOMER_NO"),resultSet.getString("a.RUN_NO")
-                                        ,resultSet.getString("a.CHECK_DIGIT"));
+                        String accNo = CombineAccNo(resultSet.getString("BRANCH_CODE"),resultSet.getString("ACCOUNT_TYPE_ID")
+                                        ,resultSet.getString("CUSTOMER_NO"),resultSet.getString("RUN_NO")
+                                        ,resultSet.getString("CHECK_DIGIT"));
                         return new AccountNo(accNo, true);
                     }
                     else
                     {
-                        String a_status = resultSet.getString("as2.AS_NAME");
+                        String a_status = resultSet.getString("AS_NAME");
                         return new AccountNo(("Account is "+a_status), false);
                     }
                 }

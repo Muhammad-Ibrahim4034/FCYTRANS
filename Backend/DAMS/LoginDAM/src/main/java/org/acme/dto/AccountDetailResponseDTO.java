@@ -7,7 +7,10 @@ public class AccountDetailResponseDTO {
     String IBAN;
     String accType;
     String cnicExp;
-    
+    String message;
+
+
+
     public String getAccNo() {
         return accNo;
     }
@@ -44,21 +47,27 @@ public class AccountDetailResponseDTO {
     public void setCnicExp(String cnicExp) {
         this.cnicExp = cnicExp;
     }
+    public String getMessage() {
+        return message;
+    }
+    public void setMessage(String message) {
+        this.message = message;
+    }
     public AccountDetailResponseDTO(String accNo, String title, String currencyCode, String iBAN, String accType,
-            String cnicExp) {
+            String cnicExp, String message) {
         this.accNo = accNo;
         this.title = title;
         this.currencyCode = currencyCode;
-        this.IBAN = iBAN;
+        IBAN = iBAN;
         this.accType = accType;
         this.cnicExp = cnicExp;
+        this.message = message;
     }
     @Override
     public String toString() {
         return "AccountDetailResponseDTO [accNo=" + accNo + ", title=" + title + ", currencyCode=" + currencyCode
-                + ", IBAN=" + IBAN + ", accType=" + accType + ", cnicExp=" + cnicExp + "]";
+                + ", IBAN=" + IBAN + ", accType=" + accType + ", cnicExp=" + cnicExp + ", message=" + message + "]";
     }
-
     
 
 }
