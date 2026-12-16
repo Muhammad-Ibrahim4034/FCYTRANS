@@ -13,6 +13,7 @@ import org.jboss.logging.Logger;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 @ApplicationScoped 
 public class ChequeService {
@@ -25,25 +26,28 @@ public class ChequeService {
     @Inject 
     SplitAccNo splitAcc;
 
+    @Transactional(rollbackOn = Exception.class)
     public AccountDetailResponseDTO getAccountDetails(AccountDetailRequestDTO accountDetailRequestDTO)
     {
-        if (accountDetailRequestDTO.getAccNo().length() == 21) 
-        {
-            SplitAccNo account = SplitAccNo.splitAccNo(accountDetailRequestDTO.getAccNo());
-        }
-        else if(accountDetailRequestDTO.getAccNo().length() == 24)
-        {
-            //get account number from IBAN
-        }
-
-        if (!accountDetailRequestDTO.getBranchCD().equals(account.getBranchCode())) 
-        {
-            return new AccountDetailResponseDTO(null, null, null, null, 
-                                                null, null, "Account Does not Exist");
-        }
-
+        
         try(Connection connection = datasource.getConnection())
         {
+            SplitAccNo account;
+            if(accountDetailRequestDTO.getAccNo().startsWith("PK"))
+            {
+                account = SplitAccNo.splitAccNo(AddDashes(getAccNoFromIBAN(accountDetailRequestDTO, connection)));
+            }
+            else
+            {
+                account = SplitAccNo.splitAccNo(accountDetailRequestDTO.getAccNo());
+            }
+
+            if (!accountDetailRequestDTO.getBranchCD().equals(account.getBranchCode())) 
+            {
+                return new AccountDetailResponseDTO(null, null, null, null, 
+                                                    null, null, "Account Does not Exist");
+            }
+
             AccountNo accNO = AccountExists(accountDetailRequestDTO, connection, account);
             if (accNO.getAccStatus()) 
             {
@@ -69,12 +73,36 @@ public class ChequeService {
 
     }
 
-    public String getAccNoFromIBAN(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection, String IBAN)
+    public String getAccNoFromIBAN(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection)
     {
         String query = """
                 SELECT BRANCH_CODE, ACCOUNT_TYPE_ID, CUSTOMER_NO, RUN_NO, CHECK_DIGIT  
                 FROM ACCOUNT WHERE IBAN = ?;
                 """;
+
+        try(PreparedStatement preparedStatement = connection.prepareStatement(query))
+        {
+            preparedStatement.setString(1, accountDetailRequestDTO.getAccNo());
+            try(ResultSet resultSet = preparedStatement.executeQuery())
+            {
+                loggerObj.info("Inside account 1");
+
+                if (resultSet.next()) 
+                {
+                    loggerObj.info("Inside account 2");
+                    return CombineAccNo(resultSet.getString("BRANCH_CODE"),resultSet.getString("ACCOUNT_TYPE_ID")
+                                        ,resultSet.getString("CUSTOMER_NO"),resultSet.getString("RUN_NO")
+                                        ,resultSet.getString("CHECK_DIGIT"));
+                }
+                
+            }
+            return "Unexpected error occurred while getting Account Number from IBAN";
+        } 
+        catch (Exception e) 
+        {
+            loggerObj.error("Unexpected error occurred while getting Account Number from IBAN" + accountDetailRequestDTO.toString(), e);
+            throw new RuntimeException(e);    
+        }
     }
 
     public AccountDetailResponseDTO getDetails(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection, SplitAccNo account,String accountNo)
@@ -126,7 +154,11 @@ public class ChequeService {
 
     public String AddDashes(String accNo)
     {
-        return (accNo.substring(0, 4)+"-"+accNo.substring(4, 9)+"-"+accNo.substring(9, 14)+"-"+accNo.substring(14, 16)+"-"+accNo.substring(16));
+        return accNo.substring(0, 4) + "-"
+            + accNo.substring(4, 8) + "-"
+            + accNo.substring(8, 14) + "-"
+            + accNo.substring(14, 16) + "-"
+            + accNo.substring(16);    
     }
 
     public String CombineAccNo(String branchCD, String accTypeID, String cusNo, String runNo, String checkD)
