@@ -2,6 +2,7 @@
 package org.acme.utils;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 @ApplicationScoped 
 public class SplitAccNo {
@@ -12,13 +13,19 @@ public class SplitAccNo {
     private String runNo;
     private String checkDigit;
 
-    public static SplitAccNo splitAccNo(String accNo) {
+    @Inject
+    AccountUtils accountUtils;
+
+    public SplitAccNo splitAccNo(String accNo) 
+    {
 
         System.out.println("Testing split");
         String[] accountParts = accNo.split("\\s*-\\s*");
 
-        if (accountParts.length != 5) {
-            throw new IllegalArgumentException("Invalid account number format");
+        if (accountParts.length != 5) 
+        {
+            accNo = accountUtils.AddDashes(accNo);
+            accountParts = accNo.split("\\s*-\\s*");
         }
         System.out.println("Testing split 2");
 

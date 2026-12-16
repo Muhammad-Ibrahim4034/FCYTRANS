@@ -8,6 +8,7 @@ import org.acme.database.Datasources;
 import org.acme.dto.AccountDetailRequestDTO;
 import org.acme.dto.AccountDetailResponseDTO;
 import org.acme.dto.AccountNo;
+import org.acme.utils.AccountUtils;
 import org.acme.utils.SplitAccNo;
 import org.jboss.logging.Logger;
 
@@ -26,6 +27,9 @@ public class ChequeService {
     @Inject 
     SplitAccNo splitAcc;
 
+    @Inject 
+    AccountUtils accountUtils;
+
     @Transactional(rollbackOn = Exception.class)
     public AccountDetailResponseDTO getAccountDetails(AccountDetailRequestDTO accountDetailRequestDTO)
     {
@@ -35,20 +39,40 @@ public class ChequeService {
             SplitAccNo account;
             if(accountDetailRequestDTO.getAccNo().startsWith("PK"))
             {
-                account = SplitAccNo.splitAccNo(AddDashes(getAccNoFromIBAN(accountDetailRequestDTO, connection)));
+                if(accountDetailRequestDTO.getAccNo().length() != 24)
+                {
+                    return new AccountDetailResponseDTO(null, null, null, null, 
+                                                    null, null, "Incorrect IBAN");
+                }
+                String accNo = getAccNoFromIBAN(accountDetailRequestDTO, connection);
+                if (accNo.equals("Incorrect IBAN")) 
+                {
+
+                    return new AccountDetailResponseDTO(null, null, null, null, 
+                                                    null, null, accNo);
+                }
+                else
+                {                    
+                    account = splitAcc.splitAccNo(accountUtils.AddDashes(accNo));
+                }
+            }
+            else if(accountDetailRequestDTO.getAccNo().length() == 17)
+            {
+                account = splitAcc.splitAccNo(accountDetailRequestDTO.getAccNo());
             }
             else
             {
-                account = SplitAccNo.splitAccNo(accountDetailRequestDTO.getAccNo());
+                return new AccountDetailResponseDTO(null, null, null, null, 
+                                                    null, null, "Incorrect Account number");
             }
 
-            if (!accountDetailRequestDTO.getBranchCD().equals(account.getBranchCode())) 
+            if (!(accountDetailRequestDTO.getBranchCD().equals(account.getBranchCode()))) 
             {
                 return new AccountDetailResponseDTO(null, null, null, null, 
-                                                    null, null, "Account Does not Exist");
+                                                    null, null, "Branch Code miss match");
             }
 
-            AccountNo accNO = AccountExists(accountDetailRequestDTO, connection, account);
+            AccountNo accNO = accountUtils.AccountExists(accountDetailRequestDTO, connection, account, accountDetailRequestDTO.getCurrencyCode());
             if (accNO.getAccStatus()) 
             {
                 return getDetails(accountDetailRequestDTO, connection, account,accNO.getMessage());
@@ -61,7 +85,7 @@ public class ChequeService {
             else
             {
                 return new AccountDetailResponseDTO(null, null, null, null, 
-                                                    null, null, "Account Does not Exists");
+                                                    null, null, accNO.getMessage());
             }
 
         } 
@@ -90,13 +114,16 @@ public class ChequeService {
                 if (resultSet.next()) 
                 {
                     loggerObj.info("Inside account 2");
-                    return CombineAccNo(resultSet.getString("BRANCH_CODE"),resultSet.getString("ACCOUNT_TYPE_ID")
+                    return accountUtils.CombineAccNo(resultSet.getString("BRANCH_CODE"),resultSet.getString("ACCOUNT_TYPE_ID")
                                         ,resultSet.getString("CUSTOMER_NO"),resultSet.getString("RUN_NO")
                                         ,resultSet.getString("CHECK_DIGIT"));
                 }
+                else
+                {
+                    return "Incorrect IBAN";
+                }
                 
             }
-            return "Unexpected error occurred while getting Account Number from IBAN";
         } 
         catch (Exception e) 
         {
@@ -131,7 +158,7 @@ public class ChequeService {
             {
                 if (resultSet.next()) 
                 {
-                    return new AccountDetailResponseDTO(AddDashes(accountNo), 
+                    return new AccountDetailResponseDTO(accountUtils.AddDashes(accountNo), 
                                                         resultSet.getString("ACCOUNT_TITLE"), 
                                                         (resultSet.getString("CURRENCY_NAME")+"-"+resultSet.getString("CURRENCY_CODE")), 
                                                         resultSet.getString("IBAN"), 
@@ -150,72 +177,5 @@ public class ChequeService {
             throw new RuntimeException(e);           
         }
     }
-
-
-    public String AddDashes(String accNo)
-    {
-        return accNo.substring(0, 4) + "-"
-            + accNo.substring(4, 8) + "-"
-            + accNo.substring(8, 14) + "-"
-            + accNo.substring(14, 16) + "-"
-            + accNo.substring(16);    
-    }
-
-    public String CombineAccNo(String branchCD, String accTypeID, String cusNo, String runNo, String checkD)
-    {
-        return branchCD+accTypeID+cusNo+runNo+checkD;
-    }
-
-    public AccountNo AccountExists(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection, SplitAccNo account)
-    {
-        
-        String query = """
-                    SELECT a.BRANCH_CODE AS BRANCH_CODE, a.ACCOUNT_TYPE_ID AS ACCOUNT_TYPE_ID,
-                    a.CUSTOMER_NO AS CUSTOMER_NO, a.RUN_NO AS RUN_NO, a.CHECK_DIGIT AS CHECK_DIGIT, 
-                    as2.AS_NAME AS AS_NAME FROM ACCOUNT a 
-                    INNER JOIN ACCOUNT_STATUS_MAPPING asm 
-                    ON a.BRANCH_CODE = asm.BRANCH_CODE AND a.ACCOUNT_TYPE_ID = asm.ACCOUNT_TYPE_ID 
-                    AND a.CUSTOMER_NO = asm.CUSTOMER_NO AND a.RUN_NO = asm.RUN_NO AND a.CHECK_DIGIT = asm.CHECK_DIGIT
-                    INNER JOIN ACCOUNT_STATUS as2
-                    ON asm.AS_CODE = as2.AS_CODE 
-                    WHERE a.BRANCH_CODE = ? AND a.ACCOUNT_TYPE_ID = ? AND a.CUSTOMER_NO = ? AND a.RUN_NO = ? 
-                    AND a.CHECK_DIGIT = ? AND a.CURRENCY_CODE = ?;""";
-        try(PreparedStatement preparedStatement = connection.prepareStatement(query))        
-        {
-            preparedStatement.setString(1, account.getBranchCode());
-            preparedStatement.setString(2, account.getAccountType());
-            preparedStatement.setString(3, account.getCustomerNo());
-            preparedStatement.setString(4, account.getRunNo());
-            preparedStatement.setString(5, account.getCheckDigit());
-            preparedStatement.setString(6, accountDetailRequestDTO.getCurrencyCode());
-
-            try(ResultSet resultSet = preparedStatement.executeQuery())
-            {
-                if (resultSet.next()) 
-                {
-                    if ("ACTIVE".equals(resultSet.getString("AS_NAME"))) 
-                    {
-                        String accNo = CombineAccNo(resultSet.getString("BRANCH_CODE"),resultSet.getString("ACCOUNT_TYPE_ID")
-                                        ,resultSet.getString("CUSTOMER_NO"),resultSet.getString("RUN_NO")
-                                        ,resultSet.getString("CHECK_DIGIT"));
-                        return new AccountNo(accNo, true);
-                    }
-                    else
-                    {
-                        String a_status = resultSet.getString("AS_NAME");
-                        return new AccountNo(("Account is "+a_status), false);
-                    }
-                }
-                else
-                {
-                    return new AccountNo("Account Not Found", false);
-                }
-            }
-        } 
-        catch (Exception e) 
-        {
-            loggerObj.error("Unexpected error occurred while checking Account Existance" + accountDetailRequestDTO.toString(), e);
-            throw new RuntimeException(e);           
-        }
-    }
+    
 }

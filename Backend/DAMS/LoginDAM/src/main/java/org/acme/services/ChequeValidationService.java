@@ -25,13 +25,17 @@ public class ChequeValidationService
     @Inject 
     Logger logger;
 
+    @Inject 
+    SplitAccNo splitAccNo;
+
     @Transactional(rollbackOn = Exception.class)
     public ChequeValidationResponseDTO ValidateCheque(ChequeValidationReqeustDTO chequeValidationReqeustDTO)
     {
         try(Connection connection = datasources.getConnection())
         {
-            SplitAccNo account = SplitAccNo.splitAccNo(chequeValidationReqeustDTO.getAccNo());
+            SplitAccNo account = splitAccNo.splitAccNo(chequeValidationReqeustDTO.getAccNo());
 
+            
             if(!IsStale(chequeValidationReqeustDTO))
             {
                 if(!IsPostDated(chequeValidationReqeustDTO))
@@ -61,7 +65,14 @@ public class ChequeValidationService
             else
             {
                 //cheque is stale
-                return new ChequeValidationResponseDTO("Cheque is Stale");
+                if (setStale(chequeValidationReqeustDTO, connection, account)) 
+                {
+                    return new ChequeValidationResponseDTO("Cheque is Stale");
+                }
+                else
+                {
+                    return new ChequeValidationResponseDTO("Error Updating Cheque Status");
+                }
 
             }
         }
@@ -126,6 +137,40 @@ public class ChequeValidationService
         {
             logger.error("Unexpected error occurred while getting cheque status" + chequeValidationReqeustDTO.toString(), e);
             throw new RuntimeException(e);    
+        }
+    }
+
+    public Boolean setStale(ChequeValidationReqeustDTO chequeValidationReqeustDTO, Connection connection, SplitAccNo account)
+    {
+
+        String chequeNo = chequeValidationReqeustDTO.getChequeNo();
+        String chequeBookNo = chequeNo.substring(0, chequeNo.length() - 1);
+        String individualChequeNo = chequeNo.substring(chequeNo.length() - 1);
+
+        //System.out.println(chequeBookNo);       // 10000
+        //System.out.println(individualChequeNo); // 7
+
+        String query = "UPDATE CHEQUE_BOOK SET CHEQUE_"+individualChequeNo+" = 'STALE' WHERE CB_NO = ? AND BRANCH_CODE  = ? AND ACCOUNT_TYPE_ID  = ? AND CUSTOMER_NO = ? AND RUN_NO = ? AND CHECK_DIGIT = ?;";
+        try(PreparedStatement preparedStatement = connection.prepareStatement(query))
+        {
+            preparedStatement.setString(1, chequeBookNo);
+            preparedStatement.setString(2, account.getBranchCode());
+            preparedStatement.setString(3, account.getAccountType());
+            preparedStatement.setString(4, account.getCustomerNo());
+            preparedStatement.setString(5, account.getRunNo());
+            preparedStatement.setString(6, account.getCheckDigit());
+
+            int rowsUpdated = preparedStatement.executeUpdate();
+            if (rowsUpdated > 0) 
+            {
+                return true;
+            }
+            return false;
+        } 
+        catch (Exception e) 
+        {
+            logger.error("Unexpected error occurred while updating cheque status" + chequeValidationReqeustDTO.toString(), e);
+            throw new RuntimeException(e);           
         }
     }
 }

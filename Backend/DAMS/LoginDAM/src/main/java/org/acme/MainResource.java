@@ -10,12 +10,18 @@ import org.acme.dto.AccountDetailResponseDTO;
 import org.acme.dto.ApiResponse;
 import org.acme.dto.BatchRequestDTO;
 import org.acme.dto.BatchResponseDTO;
+import org.acme.dto.ChequeValidationReqeustDTO;
+import org.acme.dto.ChequeValidationResponseDTO;
 import org.acme.dto.UserInfo;
 import org.acme.dto.loginRequestDTO;
 import org.acme.dto.AccountDetails;
 import org.acme.dto.AccountRequestDTO;
 import org.acme.services.ChequeService;
+import org.acme.services.ChequeValidationService;
 import org.acme.services.MainService;
+
+import com.ibm.db2.jcc.am.ch;
+
 import org.acme.services.AccountService;
 
 
@@ -42,6 +48,9 @@ public class MainResource {
     @Inject 
     ChequeService chequeService;
 
+    @Inject 
+    ChequeValidationService chequeValidationService;
+
     @POST 
     @Path("/Login")
     @Produces(MediaType.APPLICATION_JSON)
@@ -62,7 +71,7 @@ public class MainResource {
         catch(Exception ex){
             System.err.println("Error during login");
             return Response.status(Response.Status.OK)
-            .entity(new ApiResponse(null, "Internal Server Error", false))
+            .entity(new ApiResponse(null, "Error during login", false))
             .build();
         }
     }
@@ -90,7 +99,7 @@ public class MainResource {
         {
             System.err.println("Error during Batch Opening");
             return Response.status(Response.Status.OK)
-            .entity(new ApiResponse(null, "Internal Server Error", false))
+            .entity(new ApiResponse(null, "Error during Batch Opening", false))
             .build();
         }
     }
@@ -120,7 +129,7 @@ public class MainResource {
         {
             System.err.println("Error during Batch Closing");
             return Response.status(Response.Status.OK)
-            .entity(new ApiResponse(null, "Internal Server Error", false))
+            .entity(new ApiResponse(null, "Error during Batch Closing", false))
             .build();        
         }
     }
@@ -164,11 +173,42 @@ public class MainResource {
         {
             System.err.println("Error during Account Opening");
             return Response.status(Response.Status.OK)
-            .entity(new ApiResponse(null, "Internal Server Error", false))
+            .entity(new ApiResponse(null, "Error during Account Opening", false))
             .build();        
         }
     }
-    
+
+    @POST 
+    @Path("/ValidateCheque")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response ValidateCheque(ChequeValidationReqeustDTO chequeValidationReqeustDTO)
+    {
+        try 
+        {
+            ChequeValidationResponseDTO chval = chequeValidationService.ValidateCheque(chequeValidationReqeustDTO);
+
+            if (chval.getMessage().equals("Cheque is UNPAID")) 
+            {
+                return Response.ok(new ApiResponse(null, chval.getMessage(), true)).build();
+            }
+            else
+            {
+                return Response.status(Response.Status.OK)
+                        .entity(new ApiResponse(null, chval.getMessage(), false))
+                        .build();
+            }
+
+        } 
+        catch (Exception e) 
+        {
+            System.err.println("Error during Cheque Validation");
+            return Response.status(Response.Status.OK)
+            .entity(new ApiResponse(null, "Error during Cheque Validation", false))
+            .build();           
+        }
+    }
+
     @POST
     @Path("/GetAccountDetails")
     @Produces(MediaType.APPLICATION_JSON)
