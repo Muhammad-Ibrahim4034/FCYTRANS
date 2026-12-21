@@ -41,7 +41,7 @@ public class MainResource {
             }
             else
             {
-                return Response.ok(new ApiResponse(tran.getMessage(), tran.getMessage(), true)).build();
+                return Response.ok(new ApiResponse(tran, tran.getMessage(), true)).build();
             }
         } 
         catch (Exception e) 
