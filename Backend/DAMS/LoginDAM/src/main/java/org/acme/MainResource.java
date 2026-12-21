@@ -12,6 +12,7 @@ import org.acme.dto.BatchRequestDTO;
 import org.acme.dto.BatchResponseDTO;
 import org.acme.dto.ChequeValidationReqeustDTO;
 import org.acme.dto.ChequeValidationResponseDTO;
+import org.acme.dto.SignatureRequestDTO;
 import org.acme.dto.UserInfo;
 import org.acme.dto.loginRequestDTO;
 import org.acme.dto.AccountDetails;
@@ -19,6 +20,7 @@ import org.acme.dto.AccountRequestDTO;
 import org.acme.services.ChequeService;
 import org.acme.services.ChequeValidationService;
 import org.acme.services.MainService;
+import org.acme.services.SignatureService;
 
 
 import org.acme.services.AccountService;
@@ -49,6 +51,9 @@ public class MainResource {
 
     @Inject 
     ChequeValidationService chequeValidationService;
+
+    @Inject
+    SignatureService signatureService;
 
     @POST 
     @Path("/Login")
@@ -215,6 +220,26 @@ public class MainResource {
     public Response GetAccountDetails(AccountRequestDTO request) {
 
         ApiResponse response = accountService.GetAccountDetails(request);
+
+        if (response.isSuccess() == false &&
+                "Internal Server Error".equals(response.getMessage())) {
+
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(response)
+                    .build();
+        }
+
+        return Response.ok(response).build();
+    }
+
+    @POST
+    @Path("/GetCustomerSignature")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response GetCustomerSignature(SignatureRequestDTO request) {
+
+        ApiResponse response =
+                signatureService.GetCustomerSignature(request);
 
         if (response.isSuccess() == false &&
                 "Internal Server Error".equals(response.getMessage())) {
