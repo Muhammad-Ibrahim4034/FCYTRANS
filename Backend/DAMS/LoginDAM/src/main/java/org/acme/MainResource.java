@@ -20,7 +20,6 @@ import org.acme.services.ChequeService;
 import org.acme.services.ChequeValidationService;
 import org.acme.services.MainService;
 
-import com.ibm.db2.jcc.am.ch;
 
 import org.acme.services.AccountService;
 
@@ -86,7 +85,7 @@ public class MainResource {
         {
             BatchResponseDTO batch = mainService.OpenBatch(batchOpenRequestDTO);
             if (!"Batch Opened successfully".equals(batch.getMessage())) {
-                return Response.status(Response.Status.OK)
+                return Response.status(Response.Status.CONFLICT)
                 .entity(new ApiResponse(null, batch.getMessage(), false))
                 .build();
             }
@@ -97,9 +96,9 @@ public class MainResource {
         }
         catch(Exception e)
         {
-            System.err.println("Error during Batch Opening");
-            return Response.status(Response.Status.OK)
-            .entity(new ApiResponse(null, "Error during Batch Opening", false))
+            System.err.println(e.getMessage());
+            return Response.status(Response.Status.CONFLICT)
+            .entity(new ApiResponse(null, e.getMessage(), false))
             .build();
         }
     }

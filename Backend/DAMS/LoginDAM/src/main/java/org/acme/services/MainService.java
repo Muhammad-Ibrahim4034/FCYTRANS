@@ -24,6 +24,7 @@ import org.acme.dto.BatchResponseDTO;
 import org.acme.dto.BatchStatus;
 import org.acme.dto.UserInfo;
 import org.acme.dto.loginRequestDTO;
+import org.acme.exceptions.BatchExceptions;
 
 @ApplicationScoped 
 public class MainService {
@@ -149,7 +150,8 @@ public class MainService {
             else if (!UserExists(batchOpenRequestDTO, connection)) 
             {
                     logger.info("User Does Not Exists");
-                    return new BatchResponseDTO(null, "User Does Not Exists");
+                    throw new BatchExceptions("User Does Not Exists");
+                    //return new BatchResponseDTO(null, "User Does Not Exists");
             }
                 
             else if (!UserBatchAlreadyOpen(batchOpenRequestDTO, connection)) 
@@ -178,14 +180,16 @@ public class MainService {
                         "Batch Opened successfully");
 
                         } else {
-                            logger.warn("Error Opening Batch");
+                            throw new BatchExceptions("Error Opening Batch");
+                            //logger.warn("Error Opening Batch");
 
                         }
                     }
                 }
                 else
                 {
-                    return new BatchResponseDTO(null, "User Already have an Open Batch");
+                    throw new BatchExceptions("User Already have an Open Batch");
+                    //return new BatchResponseDTO(null, "User Already have an Open Batch");
                 }
             
                 // else
@@ -195,13 +199,13 @@ public class MainService {
                 // }
 
             
-        }catch(Exception e)
-        {
-            logger.error("Unexpected error occurred while opening batch" + batchOpenRequestDTO.toString(), e);
-            throw new RuntimeException(e);
-
         }
-        return new BatchResponseDTO(null, "Unexpected error occurred while opening batch");
+        catch(Exception e)
+        {
+            throw new BatchExceptions(e.getMessage());
+        }
+        throw new BatchExceptions("Unexpected error occurred while opening batch");
+        //return new BatchResponseDTO(null, "Unexpected error occurred while opening batch");
     }
 
 
@@ -287,7 +291,7 @@ public class MainService {
         catch (Exception e) 
         {
             logger.error("User Does Not Exists" + batchOpenRequestDTO.toString(), e);
-            throw new RuntimeException(e);
+            throw new BatchExceptions(e.getMessage());
         }
         return false;
     }
