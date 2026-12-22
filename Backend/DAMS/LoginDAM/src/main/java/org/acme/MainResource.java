@@ -11,6 +11,7 @@ import org.acme.dto.AccountDetailResponseDTO;
 import org.acme.dto.ApiResponse;
 import org.acme.dto.BatchRequestDTO;
 import org.acme.dto.BatchResponseDTO;
+import org.acme.dto.BranchDTO;
 import org.acme.dto.ChequeValidationReqeustDTO;
 import org.acme.dto.ChequeValidationResponseDTO;
 import org.acme.dto.SignatureRequestDTO;
@@ -23,11 +24,11 @@ import org.acme.services.ChequeValidationService;
 import org.acme.services.MainService;
 import org.acme.services.SignatureService;
 import org.acme.services.CurrencyService;
+import org.acme.services.BranchService;
 
 
 
 import org.acme.services.AccountService;
-
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -60,6 +61,9 @@ public class MainResource {
     
     @Inject 
     CurrencyService currencyService;
+
+    @Inject
+    BranchService branchService;
 
     @POST 
     @Path("/Login")
@@ -300,5 +304,48 @@ public class MainResource {
                     .build();
         }
     }
+
+    @GET
+    @Path("/GetAllBranches")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response GetAllBranches() {
+
+        try {
+
+            List<BranchDTO> branches = branchService.GetAllBranches();
+
+            if (branches.isEmpty()) {
+
+                return Response.ok(
+                        new ApiResponse(
+                                null,
+                                "No Branches Found",
+                                false
+                        )
+                ).build();
+            }
+
+            return Response.ok(
+                    new ApiResponse(
+                            branches,
+                            "Branches Retrieved Successfully",
+                            true
+                    )
+            ).build();
+
+        } catch (Exception e) {
+
+            System.err.println("Error retrieving branches");
+
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(new ApiResponse(
+                            null,
+                            "Error retrieving branches",
+                            false
+                    ))
+                    .build();
+        }
+    }
+
 
 }

@@ -35,4 +35,19 @@ public class BranchQuery {
 
         return queryMapObj;
     }
+    public Map<String, String> GetAllBranches() {
+
+        Map<String, String> queryMapObj = new HashMap<>();
+
+        String query = """
+            SELECT BRANCH_NAME, BRANCH_CODE, BRANCH_AD
+            FROM BRANCH
+            """;
+
+        loggerObj.info("QUERY _____ " + query);
+
+        queryMapObj.put("queryString", query);
+
+        return queryMapObj;
+    }
 }
