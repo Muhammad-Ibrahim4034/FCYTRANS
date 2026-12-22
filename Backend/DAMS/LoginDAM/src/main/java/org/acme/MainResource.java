@@ -1,6 +1,7 @@
 package org.acme;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import javax.print.DocFlavor.STRING;
@@ -15,12 +16,14 @@ import org.acme.dto.ChequeValidationResponseDTO;
 import org.acme.dto.SignatureRequestDTO;
 import org.acme.dto.UserInfo;
 import org.acme.dto.loginRequestDTO;
-import org.acme.dto.AccountDetails;
+import org.acme.dto.CurrencyDTO;
 import org.acme.dto.AccountRequestDTO;
 import org.acme.services.ChequeService;
 import org.acme.services.ChequeValidationService;
 import org.acme.services.MainService;
 import org.acme.services.SignatureService;
+import org.acme.services.CurrencyService;
+
 
 
 import org.acme.services.AccountService;
@@ -54,6 +57,9 @@ public class MainResource {
 
     @Inject
     SignatureService signatureService;
+    
+    @Inject 
+    CurrencyService currencyService;
 
     @POST 
     @Path("/Login")
@@ -251,4 +257,48 @@ public class MainResource {
 
         return Response.ok(response).build();
     }
+
+    @GET
+    @Path("/GetAllCurrencies")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response GetAllCurrencies() {
+
+        try {
+
+            List<CurrencyDTO> currencies =
+                    currencyService.GetAllCurrencies();
+
+            if (currencies.isEmpty()) {
+
+                return Response.ok(
+                        new ApiResponse(
+                                null,
+                                "No Active Currencies Found",
+                                false
+                        )
+                ).build();
+            }
+
+            return Response.ok(
+                    new ApiResponse(
+                            currencies,
+                            "Currencies Retrieved Successfully",
+                            true
+                    )
+            ).build();
+
+        } catch (Exception e) {
+
+            System.err.println("Error retrieving currencies");
+
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(new ApiResponse(
+                            null,
+                            "Error retrieving currencies",
+                            false
+                    ))
+                    .build();
+        }
+    }
+
 }
