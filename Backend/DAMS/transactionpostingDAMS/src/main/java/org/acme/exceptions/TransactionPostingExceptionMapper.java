@@ -15,7 +15,7 @@ public class TransactionPostingExceptionMapper
 
         return Response.status(Response.Status.BAD_REQUEST)
                 .entity(new TransactionPostingResponseDTO(
-                        e.getMessage(), null, null, null, null))
+                        e.getMessage(), null, null, null, null, null))
                 .build();
     }
 }

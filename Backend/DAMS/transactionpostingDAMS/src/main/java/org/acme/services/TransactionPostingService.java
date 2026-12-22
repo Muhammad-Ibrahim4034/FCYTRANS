@@ -45,7 +45,9 @@ public class TransactionPostingService
         {
             SplitAccNo accNo = splitAccNo.splitAccNo(transactionPostingRequestDTO.getAccNo());
 
-            String refNo = generateRefNo(connection);
+            String refNo1 = generateRefNo1(connection);
+            String refNo2 = generateRefNo2(connection);
+            String ftrID = generateFTRID(connection);
 
             if(IsBranchAD(transactionPostingRequestDTO, connection))
             {
@@ -64,7 +66,7 @@ public class TransactionPostingService
                                     {
                                         popupmessage = "Amount greater than 3 million";
                                     }
-                                    if(transactionPosted(transactionPostingRequestDTO, connection, accNo, refNo))
+                                    if(transactionPosted(transactionPostingRequestDTO, connection, accNo, refNo1, refNo2, ftrID))
                                     {
                                         if(updateChequeStatus(transactionPostingRequestDTO, connection, accNo))
                                         {
@@ -76,16 +78,25 @@ public class TransactionPostingService
                                                 {
                                                     if(updateBatch(transactionPostingRequestDTO, connection))
                                                     {
-                                                        if(addTransactionExceptions(transactionPostingRequestDTO, connection, accNo.getBranchCode(), refNo))
+                                                        if(addTransactionExceptions(transactionPostingRequestDTO, connection, accNo.getBranchCode(), refNo1, ftrID))
                                                         {
-                                                            if(addTransactionPurpose(transactionPostingRequestDTO, connection, accNo.getBranchCode(), refNo))
+                                                            if(addTransactionPurpose(transactionPostingRequestDTO, connection, accNo.getBranchCode(), refNo1, ftrID))
                                                             {
-                                                                List<String> exp = getException(refNo, connection);
+                                                                List<String> exp = getException(refNo1, connection);
+
+                                                                String exceptionID = null;
+                                                                String exceptionMessage = null;
+
+                                                                if (exp != null && exp.size() >= 2) {
+                                                                    exceptionID = exp.get(0);
+                                                                    exceptionMessage = exp.get(1);
+                                                                }                                                                
                                                                 return new TransactionPostingResponseDTO("Transaction Successfull", 
                                                                                                             popupmessage, 
-                                                                                                            exp.get(0), 
-                                                                                                            exp.get(1), 
-                                                                                                            "Requires Authorization");
+                                                                                                            exceptionID, 
+                                                                                                            exceptionMessage, 
+                                                                                                            "Requires Authorization",
+                                                                                                            refNo1);
                                                             }
                                                             else
                                                             {
@@ -349,16 +360,19 @@ public class TransactionPostingService
         }
     }
 
-    public Boolean transactionPosted(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, SplitAccNo accNo, String refNo)
+    public Boolean transactionPosted(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, SplitAccNo accNo, String refNo1, String refNo2, String ftrID)
     {
 
-        if (transactionLeg1(transactionPostingRequestDTO, connection, accNo, refNo)) 
+        if (transactionLeg1(transactionPostingRequestDTO, connection, accNo, refNo1, ftrID)) 
         {
-            if(transactionLeg2(transactionPostingRequestDTO, connection, accNo.getBranchCode(), refNo))
+            String refNo1_2 = String.valueOf(Integer.parseInt(refNo1) + 1);
+            if(transactionLeg2(transactionPostingRequestDTO, connection, accNo.getBranchCode(), refNo1_2, ftrID))
             {
-                if(transactionLeg3(transactionPostingRequestDTO, connection, refNo))
+                if(transactionLeg3(transactionPostingRequestDTO, connection, refNo2, ftrID))
                 {
-                    if(transactionLeg4(transactionPostingRequestDTO, connection, refNo))
+                    String refNo2_2 = String.valueOf(Integer.parseInt(refNo2) + 1);
+
+                    if(transactionLeg4(transactionPostingRequestDTO, connection, refNo2_2, ftrID))
                     {
                         //update GL
                         return true;
@@ -386,19 +400,19 @@ public class TransactionPostingService
     } 
     
 
-    public Boolean transactionLeg1(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, SplitAccNo accNo, String refNo)
+    public Boolean transactionLeg1(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, SplitAccNo accNo, String refNo, String ftrID)
     {
         String leg1 = """
                 INSERT INTO TRANSACTIONS (VOUCHER_NO, VOUCHER_YEAR, REF_NO, TRAN_NO , INSTRUMENT_YEAR, BRANCH_CODE, ACCOUNT_TYPE_ID, CUSTOMER_NO, RUN_NO,
                 CHECK_DIGIT, INSTRUMENT_NO, CURRENCY_CODE, BATCH_ID, AMOUNT, EXCHANGE_RATE, LOCAL_EQUIVALENT, POSTER_ID, POST_DATE, REMARKS, 
-                STATUS_CODE, TRAN_IDEN, TRANSACTION_DATE, TRAN_CODE, RECIPIENT_ID_TYPE, RECIPIENT_ID_NO, RECIPIENT_NAME)
+                STATUS_CODE, TRAN_IDEN, TRANSACTION_DATE, TRAN_CODE, RECIPIENT_ID_TYPE, RECIPIENT_ID_NO, RECIPIENT_NAME, FTR_ID)
                 VALUES (VARCHAR(NEXT VALUE FOR voucher_No_B1_Sequence), ?, ?, '-', ?, 
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT DATE, ?, 'P40', 'CUSTOMER', CURRENT DATE, 20401, ?, ?, ?);""";
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT DATE, ?, 'P40', 'CUSTOMER', CURRENT DATE, 20401, ?, ?, ?, ?);""";
         try(PreparedStatement preparedStatement = connection.prepareStatement(leg1))
         {
             double amount = Double.parseDouble(transactionPostingRequestDTO.getAmount()) * -1;
             preparedStatement.setString(1, String.valueOf(LocalDate.now().getYear()));
-            preparedStatement.setString(2, refNo);
+            preparedStatement.setString(2, "A"+refNo);
             preparedStatement.setString(3, accountUtils.extractYear(transactionPostingRequestDTO.getInsDate()));
             preparedStatement.setString(4, accNo.getBranchCode());
             preparedStatement.setString(5, accNo.getAccountType());
@@ -416,6 +430,7 @@ public class TransactionPostingService
             preparedStatement.setString(17, transactionPostingRequestDTO.getID_type());
             preparedStatement.setString(18, transactionPostingRequestDTO.getID_No());
             preparedStatement.setString(19, transactionPostingRequestDTO.getCustomer_name());
+            preparedStatement.setString(20, ftrID);
 
             int rowsUpdated = preparedStatement.executeUpdate();
                         
@@ -437,7 +452,7 @@ public class TransactionPostingService
         }
     }
     
-    public Boolean transactionLeg2(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String branchCD, String refNo)
+    public Boolean transactionLeg2(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String branchCD, String refNo, String ftrID)
     {
         //Get GL Info
         GLDTO gl = getGL(transactionPostingRequestDTO.getCc(), connection, branchCD, "M");
@@ -452,16 +467,16 @@ public class TransactionPostingService
                         INSTRUMENT_NO, CURRENCY_CODE, BATCH_ID, AMOUNT, EXCHANGE_RATE, LOCAL_EQUIVALENT, POSTER_ID, 
                         POST_DATE, REMARKS, MAIN_HD, SUB_HD1, SUB_HD2, GL_IDEN, GL_RUN_NO, 
                         GL_CHECK_DIGIT, STATUS_CODE, TRAN_IDEN, TRANSACTION_DATE, TRAN_CODE, RECIPIENT_ID_TYPE, 
-                        RECIPIENT_ID_NO, RECIPIENT_NAME) VALUES (varchar(PREVIOUS VALUE FOR voucher_No_B1_Sequence), ?, 
+                        RECIPIENT_ID_NO, RECIPIENT_NAME, FTR_ID) VALUES (varchar(PREVIOUS VALUE FOR voucher_No_B1_Sequence), ?, 
                         ?, '-', ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT DATE, ?, ?, ?, ?, ?, ?, 
-                        ?, 'P40', 'GL', CURRENT DATE, 40999, ?, ?, ?);""";
+                        ?, 'P40', 'GL', CURRENT DATE, 40999, ?, ?, ?, ?);""";
 
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(leg2))
         {
             double amount = Double.parseDouble(transactionPostingRequestDTO.getAmount());
             preparedStatement.setString(1, String.valueOf(LocalDate.now().getYear()));
-            preparedStatement.setString(2, refNo);
+            preparedStatement.setString(2, "A"+refNo);
             preparedStatement.setString(3, accountUtils.extractYear(transactionPostingRequestDTO.getInsDate()));
             preparedStatement.setString(4, branchCD);
             preparedStatement.setString(5, transactionPostingRequestDTO.getInsNo());
@@ -481,6 +496,7 @@ public class TransactionPostingService
             preparedStatement.setString(19, transactionPostingRequestDTO.getID_type());
             preparedStatement.setString(20, transactionPostingRequestDTO.getID_No());
             preparedStatement.setString(21, transactionPostingRequestDTO.getCustomer_name());
+            preparedStatement.setString(22, ftrID);
 
             int rowsUpdated = preparedStatement.executeUpdate();
                         
@@ -502,7 +518,7 @@ public class TransactionPostingService
         }
     }
 
-    public Boolean transactionLeg3(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String refNo)
+    public Boolean transactionLeg3(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String refNo, String ftrID)
     {
         //Get GL Info
         GLDTO gl = getGL(transactionPostingRequestDTO.getCc(), connection, transactionPostingRequestDTO.getBranchCD(), "M");
@@ -517,17 +533,17 @@ public class TransactionPostingService
                         INSTRUMENT_NO, CURRENCY_CODE, BATCH_ID, AMOUNT, EXCHANGE_RATE, LOCAL_EQUIVALENT, POSTER_ID, 
                         POST_DATE, REMARKS, MAIN_HD, SUB_HD1, SUB_HD2, GL_IDEN, GL_RUN_NO, 
                         GL_CHECK_DIGIT, STATUS_CODE, TRAN_IDEN, TRANSACTION_DATE, TRAN_CODE, RECIPIENT_ID_TYPE, 
-                        RECIPIENT_ID_NO, RECIPIENT_NAME)
+                        RECIPIENT_ID_NO, RECIPIENT_NAME, FTR_ID)
                         VALUES (varchar(NEXT VALUE FOR voucher_No_B2_Sequence), ?, ?,
                         '-', ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT DATE, ?, ?, ?, ?, ?, ?, 
-                        ?, 'P40', 'GL', CURRENT DATE, 20999, ?, ?, ?);""";
+                        ?, 'P40', 'GL', CURRENT DATE, 20999, ?, ?, ?, ?);""";
 
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(leg3))
         {
             double amount = Double.parseDouble(transactionPostingRequestDTO.getAmount()) * -1;
             preparedStatement.setString(1, String.valueOf(LocalDate.now().getYear()));
-            preparedStatement.setString(2, refNo);
+            preparedStatement.setString(2, "A"+refNo);
             preparedStatement.setString(3, accountUtils.extractYear(transactionPostingRequestDTO.getInsDate()));
             preparedStatement.setString(4, transactionPostingRequestDTO.getBranchCD());
             preparedStatement.setString(5, transactionPostingRequestDTO.getInsNo());
@@ -547,6 +563,7 @@ public class TransactionPostingService
             preparedStatement.setString(19, transactionPostingRequestDTO.getID_type());
             preparedStatement.setString(20, transactionPostingRequestDTO.getID_No());
             preparedStatement.setString(21, transactionPostingRequestDTO.getCustomer_name());
+            preparedStatement.setString(22, ftrID);
 
             int rowsUpdated = preparedStatement.executeUpdate();
                         
@@ -568,7 +585,7 @@ public class TransactionPostingService
         }
     }
 
-    public Boolean transactionLeg4(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String refNO)
+    public Boolean transactionLeg4(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String refNO, String ftrID)
     {
         //Get GL Info
         GLDTO gl = getGL(transactionPostingRequestDTO.getCc(), connection, transactionPostingRequestDTO.getBranchCD(), "A");
@@ -583,17 +600,17 @@ public class TransactionPostingService
                         INSTRUMENT_NO, CURRENCY_CODE, BATCH_ID, AMOUNT, EXCHANGE_RATE, LOCAL_EQUIVALENT, POSTER_ID, 
                         POST_DATE, REMARKS, MAIN_HD, SUB_HD1, SUB_HD2, GL_IDEN, GL_RUN_NO, 
                         GL_CHECK_DIGIT, STATUS_CODE, TRAN_IDEN, TRANSACTION_DATE, TRAN_CODE, RECIPIENT_ID_TYPE, 
-                        RECIPIENT_ID_NO, RECIPIENT_NAME)
+                        RECIPIENT_ID_NO, RECIPIENT_NAME, FTR_ID)
                         VALUES (varchar(previous VALUE FOR voucher_No_B2_Sequence), ?, ?,
                         '-', ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT DATE, ?, ?, ?, ?, ?, 
-                        ?, ?, 'P40', 'GL', CURRENT DATE, 40401, ?, ?, ?);""";
+                        ?, ?, 'P40', 'GL', CURRENT DATE, 40401, ?, ?, ?, ?);""";
 
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(leg4))
         {
             double amount = Double.parseDouble(transactionPostingRequestDTO.getAmount());
             preparedStatement.setString(1, String.valueOf(LocalDate.now().getYear()));
-            preparedStatement.setString(2, refNO);
+            preparedStatement.setString(2, "A"+refNO);
             preparedStatement.setString(3, accountUtils.extractYear(transactionPostingRequestDTO.getInsDate()));
             preparedStatement.setString(4, transactionPostingRequestDTO.getBranchCD());
             preparedStatement.setString(5, transactionPostingRequestDTO.getInsNo());
@@ -613,6 +630,7 @@ public class TransactionPostingService
             preparedStatement.setString(19, transactionPostingRequestDTO.getID_type());
             preparedStatement.setString(20, transactionPostingRequestDTO.getID_No());
             preparedStatement.setString(21, transactionPostingRequestDTO.getCustomer_name());
+            preparedStatement.setString(22, ftrID);
 
             int rowsUpdated = preparedStatement.executeUpdate();
                         
@@ -823,11 +841,11 @@ public class TransactionPostingService
         }
     }
 
-    public String generateRefNo(Connection connection) 
+    public String generateRefNo1(Connection connection) 
     {
 
         String query = """
-                SELECT NEXT VALUE FOR FCYTRANSACTION.REF_NO_SEQUENCE
+                SELECT NEXT VALUE FOR FCYTRANSACTION.REF_NO_SEQUENCE_2_1
                 FROM SYSIBM.SYSDUMMY1
                 """;
 
@@ -845,14 +863,37 @@ public class TransactionPostingService
         throw new RuntimeException("Unable to generate REF_NO");
     }
 
+    public String generateRefNo2(Connection connection) 
+    {
+
+        String query = """
+                SELECT NEXT VALUE FOR FCYTRANSACTION.REF_NO_SEQUENCE_2_2
+                FROM SYSIBM.SYSDUMMY1
+                """;
+
+        try (PreparedStatement ps = connection.prepareStatement(query);
+            ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                return rs.getString(1);
+            }
+
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate REF_NO", e);
+        }
+
+        throw new RuntimeException("Unable to generate REF_NO");
+    }
+
+
     public List<String> getException(String refNo, Connection connection)
     {
         String query = "SELECT E_ID, EXCEPTION_MESSAGE FROM TRANSACTION_EXCEPTION WHERE TRANSACTION_REF_NO = ?;";
 
-        List exp = new ArrayList<>();
+        List<String> exp = new ArrayList<>();
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
-            preparedStatement.setString(1, refNo);
+            preparedStatement.setString(1, "A"+refNo);
 
             try(ResultSet resultSet = preparedStatement.executeQuery())
             {
@@ -871,11 +912,11 @@ public class TransactionPostingService
         }
     }
 
-    public Boolean addTransactionExceptions(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String branchCD, String refNo)
+    public Boolean addTransactionExceptions(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String branchCD, String refNo, String ftrID)
     {
         logger.info("Instrument No: " + transactionPostingRequestDTO.getInsNo());
         logger.info("Branch Code: " + transactionPostingRequestDTO.getBranchCD());
-        List<String> tran = getTransaction(transactionPostingRequestDTO, connection, branchCD, refNo);
+        List<String> tran = getTransaction(transactionPostingRequestDTO, connection, branchCD, "A"+refNo, ftrID);
 
         if (tran == null) 
         {
@@ -889,7 +930,7 @@ public class TransactionPostingService
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
-            preparedStatement.setString(1, refNo);
+            preparedStatement.setString(1, "A"+refNo);
             preparedStatement.setString(2, tran.get(0));
             preparedStatement.setString(3, transactionPostingRequestDTO.getBranchCD());
             preparedStatement.setString(4, tran.get(1));     
@@ -913,17 +954,24 @@ public class TransactionPostingService
         }
     }
 
-    public List<String> getTransaction(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String branchCD, String refNo)
+    public List<String> getTransaction(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String branchCD, String refNo, String ftrID)
     {
         String query = """
                 SELECT TRAN_NO, POST_DATE FROM TRANSACTIONS WHERE 
-                INSTRUMENT_NO = ? AND BRANCH_CODE = ? AND TRAN_CODE = 20401 AND REF_NO = ?;""";
+                INSTRUMENT_NO = ? AND BRANCH_CODE = ? AND TRAN_CODE = 20401 AND REF_NO = ? AND FTR_ID = ?;""";
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
             preparedStatement.setString(1, transactionPostingRequestDTO.getInsNo());
             preparedStatement.setString(2, branchCD);
             preparedStatement.setString(3, refNo);
+            preparedStatement.setString(4, ftrID);
+
+            logger.info("Searching transaction:");
+logger.info("Instrument No: " + transactionPostingRequestDTO.getInsNo());
+logger.info("Branch Code: " + branchCD);
+logger.info("REF_NO: " + refNo);
+logger.info("FTR_ID: " + ftrID);
 
             try(ResultSet resultSet = preparedStatement.executeQuery())
             {
@@ -1004,10 +1052,10 @@ public class TransactionPostingService
         }
     }
 
-    public Boolean addTransactionPurpose(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String branchCD, String refNo)
+    public Boolean addTransactionPurpose(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, String branchCD, String refNo, String ftrID)
     {
         String purposeID = getPurposeID(transactionPostingRequestDTO, connection);
-        List<String> tran = getTransaction(transactionPostingRequestDTO, connection, branchCD, refNo);
+        List<String> tran = getTransaction(transactionPostingRequestDTO, connection, branchCD, "A"+refNo, ftrID);
         String query = """
                 INSERT INTO TRANSACTION_PURPOSE (PURPOSE_ID, REF_NO, TRAN_NO, BRANCH_CODE, POST_DATE, OTHER_PURPOSE)
                 VALUES (?, ?, ?, ?, ?, ?)""";
@@ -1019,7 +1067,7 @@ public class TransactionPostingService
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
             preparedStatement.setString(1, purposeID);
-            preparedStatement.setString(2, refNo);
+            preparedStatement.setString(2, "A"+refNo);
             preparedStatement.setString(3, tran.get(0));
             preparedStatement.setString(4, transactionPostingRequestDTO.getBranchCD());
             preparedStatement.setString(5, tran.get(1));
@@ -1038,6 +1086,28 @@ public class TransactionPostingService
             logger.error("Unexpected error occurred while adding transaction purpose" + transactionPostingRequestDTO.toString(), e);
             throw new RuntimeException(e);              
         }
+    }
+
+    public String generateFTRID(Connection connection)
+    {
+        String query = """
+            SELECT NEXT VALUE FOR FCYTRANSACTION.FTR_ID_SEQUENCE
+            FROM SYSIBM.SYSDUMMY1;
+        """;
+
+        try (
+            PreparedStatement ps = connection.prepareStatement(query);
+            ResultSet rs = ps.executeQuery()
+        ) {
+            if (rs.next()) {
+                return rs.getString(1);
+            }
+        }
+        catch (Exception e) {
+            throw new RuntimeException("Failed to generate FTR_ID", e);
+        }
+
+        throw new RuntimeException("Unable to generate FTR_ID");
     }
 }
 

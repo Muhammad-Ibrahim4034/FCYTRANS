@@ -7,6 +7,7 @@ public class TransactionPostingResponseDTO
     String expCode;
     String exp;
     String action;
+    String refNo;
 
     public String getMessage() {
         return message;
@@ -48,21 +49,29 @@ public class TransactionPostingResponseDTO
         this.action = action;
     }
 
-    public TransactionPostingResponseDTO(String message, String popupmessage, String expCode, String exp,
-            String action) {
+    public String getRefNo() {
+        return refNo;
+    }
+
+    public void setRefNo(String refNo) {
+        this.refNo = refNo;
+    }
+
+    public TransactionPostingResponseDTO(String message, String popupmessage, String expCode, String exp, String action,
+            String refNo) {
         this.message = message;
         this.popupmessage = popupmessage;
         this.expCode = expCode;
         this.exp = exp;
         this.action = action;
+        this.refNo = refNo;
     }
 
     @Override
     public String toString() {
         return "TransactionPostingResponseDTO [message=" + message + ", popupmessage=" + popupmessage + ", expCode="
-                + expCode + ", exp=" + exp + ", action=" + action + "]";
+                + expCode + ", exp=" + exp + ", action=" + action + ", refNo=" + refNo + "]";
     }
-
 
     
     
