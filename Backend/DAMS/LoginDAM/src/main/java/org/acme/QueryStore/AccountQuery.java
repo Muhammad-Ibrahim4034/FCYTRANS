@@ -44,4 +44,34 @@ public class AccountQuery {
 
         return queryMapObj;
     }
+
+    public Map<String, String> GetAccountDetailsByIBAN() {
+
+        Map<String, String> queryMapObj = new HashMap<>();
+
+        String query = """
+                SELECT
+                    BRANCH_CODE,
+                    ACCOUNT_TYPE_ID,
+                    CUSTOMER_NO,
+                    RUN_NO,
+                    CHECK_DIGIT,
+                    ACCOUNT_TITLE,
+                    IBAN
+                FROM FCYTRANSACTION.ACCOUNT
+                WHERE IBAN = ?
+                AND CURRENCY_CODE = ?
+                """;
+
+        loggerObj.info("ACCOUNT DETAILS IBAN QUERY _____ " + query);
+
+        queryMapObj.put("queryString", query);
+
+        queryMapObj.put(
+                "errorMessage",
+                "TieUp 201: No Data Found Against IBAN"
+        );
+
+        return queryMapObj;
+    }
 }
