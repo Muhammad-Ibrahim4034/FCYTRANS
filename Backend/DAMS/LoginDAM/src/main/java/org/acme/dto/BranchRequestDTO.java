@@ -7,7 +7,7 @@ public class BranchRequestDTO {
 
     public BranchRequestDTO(String loggedInUserID, String loggedInBranchCD) {
         this.loggedInUserID = loggedInUserID;
-        this.loggedInUserID = loggedInUserID;
+        this.loggedInBranchCD = loggedInBranchCD;
     }
 
     public String getLoggedInUserID() {

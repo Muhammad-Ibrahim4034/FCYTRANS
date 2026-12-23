@@ -26,6 +26,7 @@ import org.acme.services.SignatureService;
 import org.acme.services.CurrencyService;
 import org.acme.services.BranchService;
 import org.acme.dto.BranchRequestDTO;
+import org.acme.dto.CurrencyRequestDTO;
 
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
@@ -319,12 +320,32 @@ public class MainResource
         return Response.ok(response).build();
     }
 
-    @GET
+    @POST
     @Path("/GetAllCurrencies")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response GetAllCurrencies() {
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Authenticated
+    public Response GetAllCurrencies(CurrencyRequestDTO request) {
 
         try {
+            String tokenUserID = jwt.getSubject();
+            String tokenBranchID = jwt.getClaim("branchID");
+
+            System.out.println(
+                "token User ID = " + tokenUserID +
+                " token branch ID = " + tokenBranchID +
+                " user ID = " + request.getLoggedInUserID() +
+                " branch ID = " + request.getLoggedInBranchCD()
+            );
+
+            // Validate user and branch against JWT
+            if (!Objects.equals(tokenBranchID, request.getLoggedInBranchCD()) ||
+                !Objects.equals(tokenUserID, request.getLoggedInUserID())) {
+
+                return Response.status(Response.Status.UNAUTHORIZED)
+                        .entity(new ApiResponse(null, "User Unauthorized", false))
+                        .build();
+            }
 
             List<CurrencyDTO> currencies =
                     currencyService.GetAllCurrencies();
@@ -366,6 +387,7 @@ public class MainResource
     @Path("/GetAllBranches")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
+    @Authenticated
     public Response GetAllBranches(BranchRequestDTO request) {
 
         try {
