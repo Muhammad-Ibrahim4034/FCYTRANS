@@ -3,6 +3,7 @@ package org.acme;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.acme.dto.AccountDetailRequestDTO;
 import org.acme.dto.AccountDetailResponseDTO;
@@ -24,6 +25,7 @@ import org.acme.services.MainService;
 import org.acme.services.SignatureService;
 import org.acme.services.CurrencyService;
 import org.acme.services.BranchService;
+import org.acme.dto.BranchRequestDTO;
 
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
@@ -360,25 +362,44 @@ public class MainResource
         }
     }
 
-    @GET
+    @POST
     @Path("/GetAllBranches")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response GetAllBranches() {
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response GetAllBranches(BranchRequestDTO request) {
 
         try {
+            String tokenUserID = jwt.getSubject();
+            String tokenBranchID = jwt.getClaim("branchID");
+
+            System.out.println(
+                "token User ID = " + tokenUserID +
+                " token branch ID = " + tokenBranchID +
+                " user ID = " + request.getUserID() +
+                " branch ID = " + request.getBranchCD()
+            );
+
+            // Validate user and branch against JWT
+            if (!Objects.equals(tokenBranchID, request.getBranchCD()) ||
+                !Objects.equals(tokenUserID, request.getUserID())) {
+
+                return Response.status(Response.Status.UNAUTHORIZED)
+                        .entity(new ApiResponse(null, "User Unauthorized", false))
+                        .build();
+            }
 
             List<BranchDTO> branches = branchService.GetAllBranches();
 
-            if (branches.isEmpty()) {
-
+            if (branches == null || branches.isEmpty()) {
                 return Response.ok(
-                        new ApiResponse(
-                                null,
-                                "No Branches Found",
-                                false
-                        )
+                        new ApiResponse(null, "No Branches Found", false)
                 ).build();
             }
+
+            // Remove the current user's branch from the list
+            branches.removeIf(branch ->
+                    Objects.equals(branch.getBranchCode(), request.getBranchCD())
+            );
 
             return Response.ok(
                     new ApiResponse(
@@ -390,7 +411,7 @@ public class MainResource
 
         } catch (Exception e) {
 
-            System.err.println("Error retrieving branches");
+            e.printStackTrace();
 
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                     .entity(new ApiResponse(
@@ -401,6 +422,5 @@ public class MainResource
                     .build();
         }
     }
-
 
 }
