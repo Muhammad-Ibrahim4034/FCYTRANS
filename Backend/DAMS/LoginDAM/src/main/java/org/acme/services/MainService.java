@@ -35,89 +35,10 @@ public class MainService {
     Datasources datasource;
 
     @Inject 
-    LoginQuery loginQuery;
-
-    @Inject 
     BatchQuery batchQuery;
 
     @Inject 
     UserQuery userQuery;
-    //===========================================================
-    //LOGIN DAM START
-    //===========================================================
-
-    public UserInfo Login(loginRequestDTO loginRequestDTO){
-
-        try(Connection connection = datasource.getConnection())
-        {
-            Map<String, String> queryMapObj = null;
-
-            queryMapObj = loginQuery.getLoginDetails(loginRequestDTO);
-
-            String query = queryMapObj.get("queryString");
-
-            try(PreparedStatement preparedStatement = connection.prepareStatement(query)){
-                preparedStatement.setString(1, loginRequestDTO.getUserID());
-                preparedStatement.setString(2, loginRequestDTO.getPassword());
-                preparedStatement.setString(3, loginRequestDTO.getBranchID());
-
-                try(ResultSet resultSet = preparedStatement.executeQuery())
-                {
-                    if (resultSet.next()) {
-                        UserInfo user = new UserInfo(
-                        resultSet.getString("USER_ID"), 
-                        resultSet.getString("NAME"), 
-                        resultSet.getString("LAST_LOGGED_IN"));
-
-                        return user;
-                    }
-                }
-            }
-        }
-        catch (Exception e) {
-            logger.error("Unexpected error occurred while retrieving user with loginId " + loginRequestDTO.toString(), e);
-            throw new RuntimeException(e);
-
-        }
-        return null;
-    }
-
-    public String updateUser(loginRequestDTO loginRequestDTO)
-    {
-
-        try(Connection connection = datasource.getConnection())
-        {
-
-
-            Map<String, String> queryMapObj = null;
-
-            queryMapObj = loginQuery.updateLastLogin(loginRequestDTO);
-
-            String query = queryMapObj.get("queryString");
-
-            try(PreparedStatement preparedStatement = connection.prepareStatement(query)){
-                preparedStatement.setString(1, loginRequestDTO.getUserID());
-                preparedStatement.setString(2, loginRequestDTO.getPassword());
-                preparedStatement.setString(3, loginRequestDTO.getBranchID());
-
-                int rowsUpdated = preparedStatement.executeUpdate();
-
-                if (rowsUpdated > 0) {
-                    logger.info("User last login updated successfully");
-                    return "User Updated";
-
-                } else {
-                    logger.warn("No user found to update last login");
-                }
-            }
-        }
-        catch(Exception e){
-            logger.error("Unexpected error occurred while updating user " + loginRequestDTO.toString(), e);
-            throw new RuntimeException(e);
-
-        }
-        return null;
-    }
 
     //===========================================================
     //BATCH OPEN DAM START
@@ -130,6 +51,7 @@ public class MainService {
         try(Connection connection = datasource.getConnection())
         {
             logger.info("Outside pending");
+            String bID = UserBatchAlreadyOpen(batchOpenRequestDTO, connection);
 
             if("PENDING".equals(BatchStatus(batchOpenRequestDTO, connection)))
             {
@@ -153,8 +75,7 @@ public class MainService {
                     throw new BatchExceptions("User Does Not Exists");
                     //return new BatchResponseDTO(null, "User Does Not Exists");
             }
-                
-            else if (!UserBatchAlreadyOpen(batchOpenRequestDTO, connection)) 
+            else if(bID == null) 
                 {
                     Map<String, String> queryMapObj = null;
 
@@ -188,7 +109,7 @@ public class MainService {
                 }
                 else
                 {
-                    throw new BatchExceptions("User Already have an Open Batch");
+                    throw new BatchExceptions("User Already have an Open Batch "+bID);
                     //return new BatchResponseDTO(null, "User Already have an Open Batch");
                 }
             
@@ -296,7 +217,7 @@ public class MainService {
         return false;
     }
 
-    public Boolean UserBatchAlreadyOpen(BatchRequestDTO batchOpenRequestDTO, Connection connection)
+    public String UserBatchAlreadyOpen(BatchRequestDTO batchOpenRequestDTO, Connection connection)
     {
         try 
         {
@@ -312,8 +233,9 @@ public class MainService {
                 preparedStatement.setString(2, "OPEN");
                 try(ResultSet resultSet = preparedStatement.executeQuery())
                 {
-                    if (resultSet.next()) {
-                        return true;
+                    if (resultSet.next()) 
+                    {
+                        return resultSet.getString("BATCH_ID");
                     }
                 }
             }
@@ -325,7 +247,7 @@ public class MainService {
             throw new RuntimeException(e);
 
         }
-        return false;
+        return null;
     }
 
 
@@ -415,8 +337,9 @@ public class MainService {
                 try(ResultSet resultSet = preparedStatement.executeQuery())
                 {
                     logger.info("Inside RS 2");
-                    if (resultSet.next()) {
-                                            logger.info("Inside RS 3");
+                    if (resultSet.next()) 
+                    {
+                        logger.info("Inside RS 3");
 
                         BatchStatus batch = new BatchStatus(resultSet.getString("BATCH_STATUS"));
                         logger.info(batch.getBatchStatus());
@@ -477,9 +400,11 @@ public class MainService {
     {
         try(Connection connection = datasource.getConnection()) 
         { 
-            
+            logger.info("Test");
+
             if(("OPEN".equals(BatchStatus(batchRequestDTO, connection))) && (UserExists(batchRequestDTO, connection)))
             {
+                logger.info("Batch is open");
                 if (IsBatchBalanced(batchRequestDTO, connection)) 
                 {
                     String batchID = GetBatchID(batchRequestDTO, connection, "OPEN");
@@ -494,7 +419,8 @@ public class MainService {
                 }
                 
             }
-            else if(("CLOSE".equals(BatchStatus(batchRequestDTO, connection))) && (UserExists(batchRequestDTO, connection)))
+            else if(("CLOSE".equals(BatchStatus(batchRequestDTO, connection)) || BatchStatus(batchRequestDTO, connection) == null) 
+                && (UserExists(batchRequestDTO, connection)))
             {
                 return new BatchResponseDTO(null, "User does not have any open batch");
             }

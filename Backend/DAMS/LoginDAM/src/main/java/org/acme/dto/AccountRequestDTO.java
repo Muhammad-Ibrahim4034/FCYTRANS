@@ -6,15 +6,17 @@ public class AccountRequestDTO {
     private String currencyCode;
     private String accountNumber;
     private String accountIdentifierType;
+    private String userID;
 
     public AccountRequestDTO() {
     }
 
-    public AccountRequestDTO(String branchCode, String currencyCode, String accountNumber,String accountIdentifierType) {
+    public AccountRequestDTO(String branchCode, String currencyCode, String accountNumber,String accountIdentifierType, String userID) {
         this.branchCode = branchCode;
         this.currencyCode = currencyCode;
         this.accountNumber = accountNumber;
         this.accountIdentifierType=accountIdentifierType;
+        this.userID = userID;
     }
 
     public String getBranchCode() {
@@ -51,8 +53,15 @@ public class AccountRequestDTO {
 
     @Override
     public String toString() {
-        return "AccountRequestDTO [branchCode=" + branchCode
-                + ", currencyCode=" + currencyCode
-                + ", accountNumber=" + accountNumber + "]";
+        return "AccountRequestDTO [branchCode=" + branchCode + ", currencyCode=" + currencyCode + ", accountNumber="
+                + accountNumber + ", userID=" + userID + "]";
+    }
+
+    public String getUserID() {
+        return userID;
+    }
+
+    public void setUserID(String userID) {
+        this.userID = userID;
     }
 }

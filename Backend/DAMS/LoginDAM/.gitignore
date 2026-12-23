@@ -1,2 +1,3 @@
 target/
 resources/
+src/main/resources/keys/privateKey.pem

@@ -28,7 +28,7 @@ public class BatchQuery {
     public Map<String, String> CheckStatus(BatchRequestDTO batchOpenRequestDTO)
     {
         Map<String,String> queryMapObj = new HashMap<>();
-        String query = "SELECT USER_ID FROM BATCH WHERE USER_ID = ? AND BATCH_STATUS = ? AND BATCH_DATE = CURRENT DATE;";
+        String query = "SELECT USER_ID, BATCH_ID FROM BATCH WHERE USER_ID = ? AND BATCH_STATUS = ? AND BATCH_DATE = CURRENT DATE;";
         loggerObj.info("QUERY _____ "+query);
         queryMapObj.put("queryString",query);
         queryMapObj.put("errorMessage","TieUp 201: No Data Found Against ");

@@ -1,10 +1,11 @@
 package org.acme.dto;
 
-public class AccountDetailRequestDTO {
+public class AccountDetailRequestDTO 
+{
     String branchCD;
     String currencyCode;
     String accNo;
-
+    String userID;
 
     public String getBranchCD() {
         return branchCD;
@@ -24,15 +25,22 @@ public class AccountDetailRequestDTO {
     public void setAccNo(String accNo) {
         this.accNo = accNo;
     }
-    public AccountDetailRequestDTO(String branchCD, String currencyCode, String accNo) {
+    public String getUserID() {
+        return userID;
+    }
+    public void setUserID(String userID) {
+        this.userID = userID;
+    }
+    public AccountDetailRequestDTO(String branchCD, String currencyCode, String accNo, String userID) {
         this.branchCD = branchCD;
         this.currencyCode = currencyCode;
         this.accNo = accNo;
+        this.userID = userID;
     }
     @Override
     public String toString() {
         return "AccountDetailRequestDTO [branchCD=" + branchCD + ", currencyCode=" + currencyCode + ", accNo=" + accNo
-                + "]";
+                + ", userID=" + userID + "]";
     }
 
     
