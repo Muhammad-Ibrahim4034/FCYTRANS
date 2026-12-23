@@ -8,10 +8,14 @@ import org.acme.dto.GetUserTransactionsRequestDTO;
 import org.acme.dto.GetUserTransactionsResponseDTO;
 import org.acme.dto.LoginRequestDto;
 import org.acme.dto.Namedto;
+import org.acme.dto.UpdateTransactionRequestDTO;
+import org.acme.dto.UpdateTransactionResponseDTO;
 import org.acme.dto.GetPostersResponseDTO;
 import org.acme.services.GetAuthExceptionsService;
 import org.acme.services.GetPostersService;
 import org.acme.services.GetUserTransactionsService;
+import org.acme.services.UpdateTransactionService;
+
 import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -35,6 +39,9 @@ public class MainResource {
 
     @Inject
     GetAuthExceptionsService getAuthExceptionsService;
+
+    @Inject 
+    UpdateTransactionService updateTransactionService;
 
     @GET 
     @Path("/gettransactions")
@@ -129,6 +136,40 @@ public class MainResource {
             return Response.status(Response.Status.OK)
             .entity(new ApiResponse(null, e.getMessage(), false))
             .build();        
+        }
+    }
+
+    @POST
+    @Path("/updatetransaction")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Authenticated
+    public Response updateTransaction(UpdateTransactionRequestDTO request) {
+
+        try {
+
+            UpdateTransactionResponseDTO response =
+                    updateTransactionService.updateTransaction(request);
+
+            return Response.ok(
+                    new ApiResponse(
+                            response,
+                            "Transaction updated successfully",
+                            true
+                    )
+            ).build();
+
+        } catch (Exception e) {
+
+            // logger.error("Error during updating transaction", e);
+
+            return Response.status(Response.Status.OK)
+                    .entity(new ApiResponse(
+                            null,
+                            e.getMessage(),
+                            false
+                    ))
+                    .build();
         }
     }
 }
