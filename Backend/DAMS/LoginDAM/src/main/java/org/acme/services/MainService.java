@@ -378,7 +378,7 @@ public class MainService {
                         double dr = resultSet.getDouble("DR_AMOUNT");
                         double cr = resultSet.getDouble("CR_AMOUNT");
 
-                        double sum = cr + dr;
+                        double sum = cr - dr;
                         
                         if (sum == 0) {
                             return true;

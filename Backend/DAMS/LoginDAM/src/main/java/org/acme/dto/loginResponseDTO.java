@@ -12,6 +12,7 @@ public class loginResponseDTO
     String lastLogin;
     String message;
     String token;
+    Boolean ADStatus;
 
     public String getUserID() {
         return userID;
@@ -73,8 +74,14 @@ public class loginResponseDTO
     public void setToken(String token) {
         this.token = token;
     }
+    public Boolean getADStatus() {
+        return ADStatus;
+    }
+    public void setADStatus(Boolean aDStatus) {
+        ADStatus = aDStatus;
+    }
     public loginResponseDTO(String userID, String branchCD, String branchDate, String module, String group,
-            String right, String invalidAttempts, String lastLogin, String message, String token) {
+            String right, String invalidAttempts, String lastLogin, String message, String token, Boolean aDStatus) {
         this.userID = userID;
         this.branchCD = branchCD;
         this.branchDate = branchDate;
@@ -85,13 +92,14 @@ public class loginResponseDTO
         this.lastLogin = lastLogin;
         this.message = message;
         this.token = token;
+        ADStatus = aDStatus;
     }
     @Override
     public String toString() {
         return "loginResponseDTO [userID=" + userID + ", branchCD=" + branchCD + ", branchDate=" + branchDate
                 + ", module=" + module + ", group=" + group + ", right=" + right + ", invalidAttempts="
-                + invalidAttempts + ", lastLogin=" + lastLogin + ", message=" + message + ", token=" + token + "]";
+                + invalidAttempts + ", lastLogin=" + lastLogin + ", message=" + message + ", token=" + token
+                + ", ADStatus=" + ADStatus + "]";
     }
-
     
 }

@@ -77,7 +77,8 @@ public class LoginService
                                                             resultSet.getString("INVALID_ATTEMPTs"), 
                                                             resultSet.getString("LAST_LOGGED_IN"), 
                                                             "Login Success",
-                                                            token);
+                                                            token,
+                                                            resultSet.getBoolean("BRANCH_AD"));
                             }
                         }
                         else
@@ -88,7 +89,7 @@ public class LoginService
                                                             null, null, null, 
                                                             null, null,
                                                             "Invalid Credentials and Invalid login updated",
-                                                            null);
+                                                            null, null);
                             }
                         }
                         
@@ -102,7 +103,7 @@ public class LoginService
                                             null, null,
                                             "Account temporarily locked. Try again after " +
                                             getRemainingLockTime(loginRequestDTO, connection) + ".",
-                                            null);                   
+                                            null, null);                   
             }
             //throw exception
             return null;
