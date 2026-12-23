@@ -280,13 +280,23 @@ public class MainResource
     {
         String tokenUserID = jwt.getSubject();
         String tokenBranchID = jwt.getClaim("branchID");
-        if(!tokenBranchID.equals(request.getBranchCode()) || !tokenUserID.equals(request.getUserID()))
-        {
-            return Response.status(Response.Status.UNAUTHORIZED)
-            .entity(new ApiResponse(null, "User Unauthorized", false))
-            .build();
-        }
 
+        System.out.println(
+                "token User ID = " + tokenUserID +
+                " token branch ID = " + tokenBranchID +
+                " user ID = " + request.getLoggedInUserID() +
+                " branch ID = " + request.getLoggedInBranchCD()
+        );
+
+        // Validate user and branch against JWT
+        if (!Objects.equals(tokenBranchID, request.getLoggedInBranchCD()) ||
+            !Objects.equals(tokenUserID, request.getLoggedInUserID())) {
+
+            return Response.status(Response.Status.UNAUTHORIZED)
+                    .entity(new ApiResponse(null, "User Unauthorized", false))
+                    .build();
+        }
+        
         ApiResponse response = accountService.GetAccountDetails(request);
 
         if (response.isSuccess() == false &&

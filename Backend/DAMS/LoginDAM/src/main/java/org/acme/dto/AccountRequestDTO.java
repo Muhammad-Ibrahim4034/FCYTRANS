@@ -6,17 +6,19 @@ public class AccountRequestDTO {
     private String currencyCode;
     private String accountNumber;
     private String accountIdentifierType;
-    private String userID;
+    private String loggedInUserID;
+    private String loggedInBranchCD;
 
     public AccountRequestDTO() {
     }
 
-    public AccountRequestDTO(String branchCode, String currencyCode, String accountNumber,String accountIdentifierType, String userID) {
+    public AccountRequestDTO(String branchCode, String currencyCode, String accountNumber,String accountIdentifierType, String loggedInUserID,String loggedInBranchCD) {
         this.branchCode = branchCode;
         this.currencyCode = currencyCode;
         this.accountNumber = accountNumber;
         this.accountIdentifierType=accountIdentifierType;
-        this.userID = userID;
+        this.loggedInUserID = loggedInUserID;
+        this.loggedInBranchCD=loggedInBranchCD;
     }
 
     public String getBranchCode() {
@@ -54,14 +56,22 @@ public class AccountRequestDTO {
     @Override
     public String toString() {
         return "AccountRequestDTO [branchCode=" + branchCode + ", currencyCode=" + currencyCode + ", accountNumber="
-                + accountNumber + ", userID=" + userID + "]";
+                + accountNumber + ", userID=" + loggedInUserID + "]";
     }
 
-    public String getUserID() {
-        return userID;
+    public String getLoggedInUserID() {
+        return loggedInUserID;
     }
 
-    public void setUserID(String userID) {
-        this.userID = userID;
+    public void setLoggedInUserID(String loggedInUserID) {
+        this.loggedInUserID = loggedInUserID;
+    }
+
+    public String getLoggedInBranchCD() {
+        return loggedInBranchCD;
+    }
+
+    public void setLoggedInBranchCD(String loggedInBranchCD) {
+        this.loggedInBranchCD = loggedInBranchCD;
     }
 }
