@@ -375,13 +375,13 @@ public class MainResource
             System.out.println(
                 "token User ID = " + tokenUserID +
                 " token branch ID = " + tokenBranchID +
-                " user ID = " + request.getUserID() +
-                " branch ID = " + request.getBranchCD()
+                " user ID = " + request.getLoggedInUserID() +
+                " branch ID = " + request.getLoggedInBranchCD()
             );
 
             // Validate user and branch against JWT
-            if (!Objects.equals(tokenBranchID, request.getBranchCD()) ||
-                !Objects.equals(tokenUserID, request.getUserID())) {
+            if (!Objects.equals(tokenBranchID, request.getLoggedInBranchCD()) ||
+                !Objects.equals(tokenUserID, request.getLoggedInUserID())) {
 
                 return Response.status(Response.Status.UNAUTHORIZED)
                         .entity(new ApiResponse(null, "User Unauthorized", false))
@@ -398,7 +398,7 @@ public class MainResource
 
             // Remove the current user's branch from the list
             branches.removeIf(branch ->
-                    Objects.equals(branch.getBranchCode(), request.getBranchCD())
+                    Objects.equals(branch.getBranchCode(), request.getLoggedInBranchCD())
             );
 
             return Response.ok(

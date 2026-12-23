@@ -2,27 +2,27 @@ package org.acme.dto;
 
 public class BranchRequestDTO {
 
-    private String userID;
-    private String branchCD;
+    private String loggedInUserID;
+    private String loggedInBranchCD;
 
-    public BranchRequestDTO(String userID, String branchCD) {
-        this.userID = userID;
-        this.branchCD = branchCD;
+    public BranchRequestDTO(String loggedInUserID, String loggedInBranchCD) {
+        this.loggedInUserID = loggedInUserID;
+        this.loggedInUserID = loggedInUserID;
     }
 
-    public String getUserID() {
-        return userID;
+    public String getLoggedInUserID() {
+        return loggedInUserID;
     }
 
-    public void setUserID(String userID) {
-        this.userID = userID;
+    public void setLoggedInUserID(String loggedInUserID) {
+        this.loggedInUserID = loggedInUserID;
     }
 
-    public String getBranchCD() {
-        return branchCD;
+    public String getLoggedInBranchCD() {
+        return loggedInBranchCD;
     }
 
-    public void setBranchCD(String branchCD) {
-        this.branchCD = branchCD;
+    public void setLoggedInBranchCD(String loggedInBranchCD) {
+        this.loggedInBranchCD = loggedInBranchCD;
     }
 }
