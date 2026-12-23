@@ -50,7 +50,8 @@ public class UpdateTransactionService {
         String query = """
                 UPDATE TRANSACTIONS
                 SET TRAN_NO = TRAN_NO_SEQUENCE.NEXTVAL,
-                    AUTH_ID = ?
+                    AUTH_ID = ?,
+                    AUTH_DATE = SYSDATE
                 WHERE FTR_ID = ?
                 """;
 
