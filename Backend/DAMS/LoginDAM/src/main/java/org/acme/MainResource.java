@@ -190,7 +190,7 @@ public class MainResource
         {
             String tokenUserID = jwt.getSubject();
             String tokenBranchID = jwt.getClaim("branchID");
-            if(!tokenBranchID.equals(accountDetailRequestDTO.getBranchCD()) || !tokenUserID.equals(accountDetailRequestDTO.getUserID()))
+            if(!tokenBranchID.equals(accountDetailRequestDTO.getLoggedInBranchCode()) || !tokenUserID.equals(accountDetailRequestDTO.getUserID()))
             {
                 return Response.status(Response.Status.UNAUTHORIZED)
                 .entity(new ApiResponse(null, "User Unauthorized", false))
@@ -208,17 +208,17 @@ public class MainResource
             }
             else
             {
-                Map<String, Object> data = new LinkedHashMap<>();
+                // Map<String, Object> data = new LinkedHashMap<>();
 
-                data.put("accNo", acc.getAccNo());
-                data.put("title", acc.getTitle());
-                data.put("currencyCode", acc.getCurrencyCode());
-                data.put("IBAN", acc.getIBAN());
-                data.put("accType", acc.getAccType());
-                data.put("cnicExp", acc.getCnicExp());
+                // data.put("accNo", acc.getAccNo());
+                // data.put("title", acc.getTitle());
+                // data.put("currencyCode", acc.getCurrencyCode());
+                // data.put("IBAN", acc.getIBAN());
+                // data.put("accType", acc.getAccType());
+                // data.put("cnicExp", acc.getCnicExp());
 
 
-                return Response.ok(new ApiResponse(data, acc.getMessage(), true)).build();
+                return Response.ok(new ApiResponse(acc, acc.getMessage(), true)).build();
             }
         } 
         catch (Exception e) 

@@ -3,6 +3,8 @@ package org.acme.services;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.acme.database.Datasources;
 import org.acme.dto.AccountDetailRequestDTO;
@@ -42,14 +44,14 @@ public class ChequeService {
                 if(accountDetailRequestDTO.getAccNo().length() != 24)
                 {
                     return new AccountDetailResponseDTO(null, null, null, null, 
-                                                    null, null, "Incorrect IBAN");
+                                                    null, null, "Incorrect IBAN",  null, null, null);
                 }
                 String accNo = getAccNoFromIBAN(accountDetailRequestDTO, connection);
                 if (accNo.equals("Incorrect IBAN")) 
                 {
 
                     return new AccountDetailResponseDTO(null, null, null, null, 
-                                                    null, null, accNo);
+                                                    null, null, accNo,  null, null, null);
                 }
                 else
                 {                    
@@ -63,13 +65,13 @@ public class ChequeService {
             else
             {
                 return new AccountDetailResponseDTO(null, null, null, null, 
-                                                    null, null, "Incorrect Account number");
+                                                    null, null, "Incorrect Account number",  null, null, null);
             }
 
             if (!(accountDetailRequestDTO.getBranchCD().equals(account.getBranchCode()))) 
             {
                 return new AccountDetailResponseDTO(null, null, null, null, 
-                                                    null, null, "Branch Code miss match");
+                                                    null, null, "Branch Code miss match",  null, null, null);
             }
 
             AccountNo accNO = accountUtils.AccountExists(accountDetailRequestDTO, connection, account, accountDetailRequestDTO.getCurrencyCode());
@@ -80,12 +82,13 @@ public class ChequeService {
             else if(accNO.getMessage().startsWith("Account is "))
             {
                 return new AccountDetailResponseDTO(null, null, null, null, 
-                                                    null, null, accNO.getMessage());
+                                                    null, null, accNO.getMessage(), null, null, null);
             }
             else
             {
                 return new AccountDetailResponseDTO(null, null, null, null, 
-                                                    null, null, accNO.getMessage());
+                                                    null, null, accNO.getMessage(),
+                                                     null, null, null);
             }
 
         } 
@@ -138,10 +141,11 @@ public class ChequeService {
                         SELECT a.ACCOUNT_TITLE AS ACCOUNT_TITLE, a.CURRENCY_CODE AS CURRENCY_CODE, 
                         c.CURRENCY_NAME AS CURRENCY_NAME, a.IBAN AS IBAN, 
                         a.ACCOUNT_TYPE_ID AS ACCOUNT_TYPE_ID, at2.ACCOUNT_TYPE_NAME AS ACCOUNT_TYPE_NAME, 
-                        c2.CNIC_EXPIRY AS CNIC_EXPIRY FROM ACCOUNT a
+                        c2.CNIC_EXPIRY AS CNIC_EXPIRY, ex.EXCHANGE_RATE AS EXCHANGE_RATE FROM ACCOUNT a
                         INNER JOIN CURRENCY c ON a.CURRENCY_CODE = c.CURRENCY_CODE 
                         INNER JOIN ACCOUNT_TYPE at2 ON a.ACCOUNT_TYPE_ID = AT2.ACCOUNT_TYPE_ID 
                         INNER JOIN CUSTOMER c2 ON c2.CUSTOMER_NO = a.CUSTOMER_NO 
+                        INNER JOIN EXCHANGE_RATE ex on ex.CURRENCY_CODE = c.CURRENCY_CODE
                         WHERE a.BRANCH_CODE = ? AND a.ACCOUNT_TYPE_ID = ? AND a.CUSTOMER_NO = ? AND a.RUN_NO = ? 
                         AND a.CHECK_DIGIT = ? AND a.CURRENCY_CODE = ?;""";
                 
@@ -158,18 +162,24 @@ public class ChequeService {
             {
                 if (resultSet.next()) 
                 {
+                    List<String> purposes = getpurposes(connection);
+                    List<String> id_types = getIDtypes(connection);
                     return new AccountDetailResponseDTO(accountUtils.AddDashes(accountNo), 
                                                         resultSet.getString("ACCOUNT_TITLE"), 
                                                         (resultSet.getString("CURRENCY_NAME")+"-"+resultSet.getString("CURRENCY_CODE")), 
                                                         resultSet.getString("IBAN"), 
                                                         (resultSet.getString("ACCOUNT_TYPE_NAME")+"-"+resultSet.getString("ACCOUNT_TYPE_ID")), 
                                                         resultSet.getString("CNIC_EXPIRY"),
-                                                        "Account Details Fetched");  
+                                                        "Account Details Fetched",
+                                                        resultSet.getString("EXCHANGE_RATE"),
+                                                        purposes,
+                                                        id_types);  
                 }
                 
             }
             return new AccountDetailResponseDTO(null, null, null, null, 
-                                                null, null, "Unexpected error occurred while getting Account details");
+                                                null, null, "Unexpected error occurred while getting Account details",
+                                                 null, null, null);
         } 
         catch (Exception e) 
         {
@@ -178,4 +188,45 @@ public class ChequeService {
         }
     }
     
+    public List<String> getpurposes(Connection connection)
+    {
+        String query = "SELECT PURPOSE_NAME FROM PURPOSE;";
+        List<String> purposes = new ArrayList<>();
+        try(PreparedStatement preparedStatement = connection.prepareStatement(query))
+        {
+            try(ResultSet resultset = preparedStatement.executeQuery())
+            {
+                while(resultset.next())
+                {
+                    purposes.add(resultset.getString("PURPOSE_NAME"));
+                }
+                return purposes;
+            }
+        } 
+        catch (Exception e) 
+        {
+            throw new RuntimeException(e);             
+        }
+    }
+
+    public List<String> getIDtypes(Connection connection)
+    {
+        String query = "SELECT ID_TYPE_NAME FROM ID_TYPES;";
+        List<String> ids = new ArrayList<>();
+        try(PreparedStatement preparedStatement = connection.prepareStatement(query))
+        {
+            try(ResultSet resultset = preparedStatement.executeQuery())
+            {
+                while(resultset.next())
+                {
+                    ids.add(resultset.getString("ID_TYPE_NAME"));
+                }
+                return ids;
+            }
+        } 
+        catch (Exception e) 
+        {
+            throw new RuntimeException(e);             
+        }
+    }
 }
