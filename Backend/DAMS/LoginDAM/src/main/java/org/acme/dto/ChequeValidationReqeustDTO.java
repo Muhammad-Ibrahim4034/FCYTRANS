@@ -8,8 +8,8 @@ public class ChequeValidationReqeustDTO
     String chequeNo;
     String chequeDate;
     String remarks;
-    String branchCD;
-    String userID;
+    String loggedInBranchCD;
+    String loggedInUserID;
     
     public String getAccNo() {
         return accNo;
@@ -47,35 +47,36 @@ public class ChequeValidationReqeustDTO
     public void setRemarks(String remarks) {
         this.remarks = remarks;
     }
-    public String getBranchCD() {
-        return branchCD;
+    public String getLoggedInBranchCD() {
+        return loggedInBranchCD;
     }
-    public void setBranchCD(String branchCD) {
-        this.branchCD = branchCD;
+    public void setLoggedInBranchCD(String loggedInBranchCD) {
+        this.loggedInBranchCD = loggedInBranchCD;
     }
-    public String getUserID() {
-        return userID;
+    public String getLoggedInUserID() {
+        return loggedInUserID;
     }
-    public void setUserID(String userID) {
-        this.userID = userID;
+    public void setLoggedInUserID(String loggedInUserID) {
+        this.loggedInUserID = loggedInUserID;
     }
     public ChequeValidationReqeustDTO(String accNo, String currencyCode, String amount, String chequeNo,
-            String chequeDate, String remarks, String branchCD, String userID) {
+            String chequeDate, String remarks, String loggedInBranchCD, String loggedInUserID) {
         this.accNo = accNo;
         this.currencyCode = currencyCode;
         this.amount = amount;
         this.chequeNo = chequeNo;
         this.chequeDate = chequeDate;
         this.remarks = remarks;
-        this.branchCD = branchCD;
-        this.userID = userID;
+        this.loggedInBranchCD = loggedInBranchCD;
+        this.loggedInUserID = loggedInUserID;
     }
     @Override
     public String toString() {
         return "ChequeValidationReqeustDTO [accNo=" + accNo + ", currencyCode=" + currencyCode + ", amount=" + amount
-                + ", chequeNo=" + chequeNo + ", chequeDate=" + chequeDate + ", remarks=" + remarks + ", branchCD="
-                + branchCD + ", userID=" + userID + "]";
+                + ", chequeNo=" + chequeNo + ", chequeDate=" + chequeDate + ", remarks=" + remarks
+                + ", loggedInBranchCD=" + loggedInBranchCD + ", loggedInUserID=" + loggedInUserID + "]";
     }
+    
 
     
 }

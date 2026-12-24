@@ -42,11 +42,8 @@ public class ChequeValidationService
                 {
                     String chequeStatus = GetChequeStatus(chequeValidationReqeustDTO, connection, account);
 
-                    if(chequeStatus.equals("UNPAID"))
-                    {
-                        return new ChequeValidationResponseDTO("Cheque is "+chequeStatus);
-                    }
-                    else if(chequeStatus.equals("PAID") || chequeStatus.equals("STALE") || chequeStatus.equals("CANCEL"))
+                    if(chequeStatus.equals("UNPAID") || chequeStatus.equals("PAID") 
+                        || chequeStatus.equals("STALE") || chequeStatus.equals("CANCEL"))
                     {
                         return new ChequeValidationResponseDTO("Cheque is "+chequeStatus);
                     }
@@ -130,8 +127,11 @@ public class ChequeValidationService
                 {
                     return (resultSet.getString(("CHEQUE_"+individualChequeNo+"")));   
                 }
+                else
+                {
+                    return "Cheque is not issued";
+                }
             }
-            return "Unexpected error occurred while getting cheque status";
         } 
         catch (Exception e) 
         {

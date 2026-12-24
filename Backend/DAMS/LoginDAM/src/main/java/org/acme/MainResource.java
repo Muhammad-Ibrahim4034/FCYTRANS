@@ -23,11 +23,13 @@ import org.acme.services.ChequeValidationService;
 import org.acme.services.LoginService;
 import org.acme.services.MainService;
 import org.acme.services.SignatureService;
+import org.acme.utils.validateUser;
 import org.acme.services.CurrencyService;
+import org.acme.services.GetLocalEquivalent;
 import org.acme.services.BranchService;
 import org.acme.dto.BranchRequestDTO;
 import org.acme.dto.CurrencyRequestDTO;
-
+import org.acme.dto.LocalEquivalentrequestDTO;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import io.quarkus.security.Authenticated;
@@ -76,6 +78,12 @@ public class MainResource
     @Inject
     JsonWebToken jwt;
 
+    @Inject 
+    GetLocalEquivalent getLocalEquivalent;
+
+    @Inject 
+    validateUser validateUser;
+
     @POST 
     @Path("/Login")
     @Produces(MediaType.APPLICATION_JSON)
@@ -85,7 +93,8 @@ public class MainResource
         try{
             loginResponseDTO user = loginService.Login(loginRequestDTO);
 
-            if (user.getBranchCD() == null) {
+            if (user.getBranchCD() == null) 
+            {
                 return Response.status(Response.Status.OK)
                 .entity(new ApiResponse(null, user.getMessage(), false))
                 .build();
@@ -109,15 +118,8 @@ public class MainResource
     {
         try
         {
-            String tokenUserID = jwt.getSubject();
-            String tokenBranchID = jwt.getClaim("branchID");
-            System.out.println("token User ID = "+tokenUserID+" token branch ID = "+tokenBranchID+" user ID = "+batchOpenRequestDTO.getUserID()+" branch ID = "+batchOpenRequestDTO.getBranchID());
-            if(!tokenBranchID.equals(batchOpenRequestDTO.getBranchID()) || !tokenUserID.equals(batchOpenRequestDTO.getUserID()))
-            {
-                return Response.status(Response.Status.UNAUTHORIZED)
-                .entity(new ApiResponse(null, "User Unauthorized", false))
-                .build();
-            }
+            validateUser.AuthenticateUser(jwt, batchOpenRequestDTO.getBranchID(), batchOpenRequestDTO.getUserID());
+
             BatchResponseDTO batch = mainService.OpenBatch(batchOpenRequestDTO);
             if (!"Batch Opened successfully".equals(batch.getMessage())) {
                 return Response.status(Response.Status.CONFLICT)
@@ -148,14 +150,8 @@ public class MainResource
     {
         try 
         {
-            String tokenUserID = jwt.getSubject();
-            String tokenBranchID = jwt.getClaim("branchID");
-            if(!tokenBranchID.equals(batchRequestDTO.getBranchID()) || !tokenUserID.equals(batchRequestDTO.getUserID()))
-            {
-                return Response.status(Response.Status.UNAUTHORIZED)
-                .entity(new ApiResponse(null, "User Unauthorized", false))
-                .build();
-            }
+            validateUser.AuthenticateUser(jwt, batchRequestDTO.getBranchID(), batchRequestDTO.getUserID());
+
             BatchResponseDTO batch = mainService.CloseBatch(batchRequestDTO);
             if ("Error Closing Batch".equals(batch.getMessage()) || "User does not have any open batch".equals(batch.getMessage())) 
             {
@@ -179,7 +175,7 @@ public class MainResource
 
 
 
-    @GET 
+    @POST 
     @Path("/GetAccount")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
@@ -188,17 +184,9 @@ public class MainResource
     {
         try 
         {
-            String tokenUserID = jwt.getSubject();
-            String tokenBranchID = jwt.getClaim("branchID");
-            if(!tokenBranchID.equals(accountDetailRequestDTO.getLoggedInBranchCode()) || !tokenUserID.equals(accountDetailRequestDTO.getUserID()))
-            {
-                return Response.status(Response.Status.UNAUTHORIZED)
-                .entity(new ApiResponse(null, "User Unauthorized", false))
-                .build();
-            }
-            System.out.println("Testing");
+            validateUser.AuthenticateUser(jwt, accountDetailRequestDTO.getLoggedInBranchCode(), accountDetailRequestDTO.getUserID());
+
             AccountDetailResponseDTO acc = chequeService.getAccountDetails(accountDetailRequestDTO);
-            System.out.println("Testing2");
 
             if(acc.getAccNo() == null)
             {
@@ -208,15 +196,6 @@ public class MainResource
             }
             else
             {
-                // Map<String, Object> data = new LinkedHashMap<>();
-
-                // data.put("accNo", acc.getAccNo());
-                // data.put("title", acc.getTitle());
-                // data.put("currencyCode", acc.getCurrencyCode());
-                // data.put("IBAN", acc.getIBAN());
-                // data.put("accType", acc.getAccType());
-                // data.put("cnicExp", acc.getCnicExp());
-
 
                 return Response.ok(new ApiResponse(acc, acc.getMessage(), true)).build();
             }
@@ -239,15 +218,8 @@ public class MainResource
     {
         try 
         {
-            String tokenUserID = jwt.getSubject();
-            String tokenBranchID = jwt.getClaim("branchID");
-            if(!tokenBranchID.equals(chequeValidationReqeustDTO.getBranchCD()) || !tokenUserID.equals(chequeValidationReqeustDTO.getUserID()))
-            {
-                return Response.status(Response.Status.UNAUTHORIZED)
-                .entity(new ApiResponse(null, "User Unauthorized", false))
-                .build();
-            }
-            
+            validateUser.AuthenticateUser(jwt, chequeValidationReqeustDTO.getLoggedInBranchCD(), chequeValidationReqeustDTO.getLoggedInUserID());
+
             ChequeValidationResponseDTO chval = chequeValidationService.ValidateCheque(chequeValidationReqeustDTO);
 
             if (chval.getMessage().equals("Cheque is UNPAID")) 
@@ -278,25 +250,8 @@ public class MainResource
     @Authenticated
     public Response GetAccountDetails(AccountRequestDTO request) 
     {
-        String tokenUserID = jwt.getSubject();
-        String tokenBranchID = jwt.getClaim("branchID");
+        validateUser.AuthenticateUser(jwt, request.getLoggedInBranchCD(), request.getLoggedInUserID());
 
-        System.out.println(
-                "token User ID = " + tokenUserID +
-                " token branch ID = " + tokenBranchID +
-                " user ID = " + request.getLoggedInUserID() +
-                " branch ID = " + request.getLoggedInBranchCD()
-        );
-
-        // Validate user and branch against JWT
-        if (!Objects.equals(tokenBranchID, request.getLoggedInBranchCD()) ||
-            !Objects.equals(tokenUserID, request.getLoggedInUserID())) {
-
-            return Response.status(Response.Status.UNAUTHORIZED)
-                    .entity(new ApiResponse(null, "User Unauthorized", false))
-                    .build();
-        }
-        
         ApiResponse response = accountService.GetAccountDetails(request);
 
         if (response.isSuccess() == false &&
@@ -314,7 +269,8 @@ public class MainResource
     @Path("/GetCustomerSignature")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response GetCustomerSignature(SignatureRequestDTO request) {
+    public Response GetCustomerSignature(SignatureRequestDTO request) 
+    {
 
         ApiResponse response =
                 signatureService.GetCustomerSignature(request);
@@ -338,24 +294,7 @@ public class MainResource
     public Response GetAllCurrencies(CurrencyRequestDTO request) {
 
         try {
-            String tokenUserID = jwt.getSubject();
-            String tokenBranchID = jwt.getClaim("branchID");
-
-            System.out.println(
-                "token User ID = " + tokenUserID +
-                " token branch ID = " + tokenBranchID +
-                " user ID = " + request.getLoggedInUserID() +
-                " branch ID = " + request.getLoggedInBranchCD()
-            );
-
-            // Validate user and branch against JWT
-            if (!Objects.equals(tokenBranchID, request.getLoggedInBranchCD()) ||
-                !Objects.equals(tokenUserID, request.getLoggedInUserID())) {
-
-                return Response.status(Response.Status.UNAUTHORIZED)
-                        .entity(new ApiResponse(null, "User Unauthorized", false))
-                        .build();
-            }
+            validateUser.AuthenticateUser(jwt, request.getLoggedInBranchCD(), request.getLoggedInUserID());
 
             List<CurrencyDTO> currencies =
                     currencyService.GetAllCurrencies();
@@ -401,24 +340,7 @@ public class MainResource
     public Response GetAllBranches(BranchRequestDTO request) {
 
         try {
-            String tokenUserID = jwt.getSubject();
-            String tokenBranchID = jwt.getClaim("branchID");
-
-            System.out.println(
-                "token User ID = " + tokenUserID +
-                " token branch ID = " + tokenBranchID +
-                " user ID = " + request.getLoggedInUserID() +
-                " branch ID = " + request.getLoggedInBranchCD()
-            );
-
-            // Validate user and branch against JWT
-            if (!Objects.equals(tokenBranchID, request.getLoggedInBranchCD()) ||
-                !Objects.equals(tokenUserID, request.getLoggedInUserID())) {
-
-                return Response.status(Response.Status.UNAUTHORIZED)
-                        .entity(new ApiResponse(null, "User Unauthorized", false))
-                        .build();
-            }
+            validateUser.AuthenticateUser(jwt, request.getLoggedInBranchCD(), request.getLoggedInUserID());
 
             List<BranchDTO> branches = branchService.GetAllBranches();
 
@@ -454,5 +376,43 @@ public class MainResource
                     .build();
         }
     }
+
+    @POST
+    @Path("/getlocalequivalent")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Authenticated
+    public Response GetLocalEquivalent(LocalEquivalentrequestDTO localEquivalentrequestDTO) 
+    {
+
+        try 
+        {
+
+            validateUser.AuthenticateUser(jwt, localEquivalentrequestDTO.getLoggedInBranchCD(), localEquivalentrequestDTO.getLoggedInUserID());
+            
+            String localEquivalent = getLocalEquivalent.getlocalequivalent(localEquivalentrequestDTO);
+            if (localEquivalent == null || localEquivalent.isEmpty()) {
+                return Response.ok(
+                        new ApiResponse(null, "No Local equivalent Found", false)
+                ).build();
+            }
+
+
+            return Response.ok(new ApiResponse(localEquivalent,"local equivalent Retrieved Successfully",true)).build();
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(new ApiResponse(
+                            null,
+                            "Error retrieving local equivalent",
+                            false
+                    ))
+                    .build();
+        }
+    } 
+
 
 }
