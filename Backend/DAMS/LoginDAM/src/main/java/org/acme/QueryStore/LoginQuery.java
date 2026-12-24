@@ -38,8 +38,14 @@ public class LoginQuery {
     {
         Map<String,String> queryMapObj = new HashMap<>();
         String query = """
-                UPDATE USERS SET LAST_LOGGED_IN = VARCHAR_FORMAT(CURRENT TIMESTAMP + 5 HOURS , 'YYYY-MM-DD HH24:MI:SS'), 
-                INVALID_ATTEMPTS = 0 WHERE USER_ID = ? AND PASSWORD_HASH = ? AND BRANCH_CODE = ?;""";
+                UPDATE USERS
+                SET LAST_LOGGED_IN = VARCHAR_FORMAT(CURRENT TIMESTAMP + 5 HOURS, 'YYYY-MM-DD HH24:MI:SS'),
+                    INVALID_ATTEMPTS = 0,
+                    IS_LOGGED_IN = TRUE
+                WHERE USER_ID = ?
+                AND PASSWORD_HASH = ?
+                AND BRANCH_CODE = ?;
+                """;
                 
         loggerObj.info("QUERY _____ "+query);
         queryMapObj.put("queryString",query);

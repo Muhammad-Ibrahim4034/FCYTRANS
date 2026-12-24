@@ -17,6 +17,7 @@ import org.acme.dto.SignatureRequestDTO;
 import org.acme.dto.loginRequestDTO;
 import org.acme.dto.CurrencyDTO;
 import org.acme.dto.loginResponseDTO;
+import org.acme.dto.logoutRequestDTO;
 import org.acme.dto.AccountRequestDTO;
 import org.acme.services.ChequeService;
 import org.acme.services.ChequeValidationService;
@@ -27,6 +28,7 @@ import org.acme.utils.validateUser;
 import org.acme.services.CurrencyService;
 import org.acme.services.GetLocalEquivalent;
 import org.acme.services.BranchService;
+import org.acme.services.LogoutService;
 import org.acme.dto.BranchRequestDTO;
 import org.acme.dto.CurrencyRequestDTO;
 import org.acme.dto.LocalEquivalentrequestDTO;
@@ -44,6 +46,8 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+
+import org.acme.utils.RequestUtils;
 
 @Path("/main")
 @Produces(MediaType.APPLICATION_JSON)
@@ -74,6 +78,9 @@ public class MainResource
 
     @Inject
     BranchService branchService;
+
+    @Inject
+    LogoutService logoutService;
 
     @Inject
     JsonWebToken jwt;
@@ -373,6 +380,39 @@ public class MainResource
                             "Error retrieving branches",
                             false
                     ))
+                    .build();
+        }
+    }
+
+
+
+
+    @POST
+    @Path("/Logout")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Authenticated
+    public Response Logout(logoutRequestDTO logoutRequestDTO) {
+
+        try {
+
+            validateUser.AuthenticateUser(jwt, logoutRequestDTO.getLoggedInBranchCD(), logoutRequestDTO.getLoggedInUserID());
+
+
+            // =========================================
+            // 3. CALL LOGOUT SERVICE
+            // =========================================
+
+            ApiResponse response = logoutService.Logout(logoutRequestDTO);
+
+            return Response.ok(response).build();
+
+        } catch (Exception ex) {
+
+            System.err.println("Error during logout: " + ex.getMessage());
+
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(new ApiResponse(null, "Error during logout", false))
                     .build();
         }
     }
