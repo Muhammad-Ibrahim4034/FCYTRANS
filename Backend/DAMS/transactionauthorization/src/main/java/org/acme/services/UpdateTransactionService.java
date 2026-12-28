@@ -1,3 +1,4 @@
+
 package org.acme.services;
 
 import java.sql.Connection;
@@ -45,31 +46,73 @@ public class UpdateTransactionService {
             throw new TransactionPostingException("USER_ID is required");
         }
 
+        // 4. Validate BRANCH_CODE
+        String branchCode = request.getLoggedInBranchCD();
 
-        // 4. Update transaction
+        if (branchCode == null || branchCode.trim().isEmpty()) {
+            throw new TransactionPostingException("BRANCH_CODE is required");
+        }
+
+        // 5. Update queries
+
+        // Query 1: Matching branch code
         String query = """
                 UPDATE TRANSACTIONS
                 SET TRAN_NO = TRAN_NO_SEQUENCE.NEXTVAL,
+                    STATUS_CODE = 'A40',
                     AUTH_ID = ?,
                     AUTH_DATE = SYSDATE
                 WHERE FTR_ID = ?
+                  AND BRANCH_CODE = ?
                 """;
 
-        try (Connection connection = datasource.getConnection();
-             PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+        // Query 2: Different branch code
+        String query2 = """
+                UPDATE TRANSACTIONS
+                SET TRAN_NO = Tran_No_Sequence_1.NEXTVAL,
+                    STATUS_CODE = 'A40',
+                    AUTH_ID = ?,
+                    AUTH_DATE = SYSDATE
+                WHERE FTR_ID = ?
+                  AND BRANCH_CODE != ?
+                """;
 
-            preparedStatement.setString(1, userId.trim());
-            preparedStatement.setString(2, ftrId.trim());
+        try (Connection connection = datasource.getConnection()) {
 
-            int updatedRecords = preparedStatement.executeUpdate();
+            int updatedRecords = 0;
 
-            // 5. Check whether record was updated
+            // 6. Execute first query
+            try (PreparedStatement ps = connection.prepareStatement(query)) {
+
+                ps.setString(1, userId.trim());
+                ps.setString(2, ftrId.trim());
+                ps.setString(3, branchCode.trim());
+
+                updatedRecords += ps.executeUpdate();
+            }
+
+            // 7. Execute second query
+            try (PreparedStatement ps = connection.prepareStatement(query2)) {
+
+                ps.setString(1, userId.trim());
+                ps.setString(2, ftrId.trim());
+                ps.setString(3, branchCode.trim());
+
+                updatedRecords += ps.executeUpdate();
+            }
+
+            // 8. Check updated records
             if (updatedRecords == 0) {
                 throw new TransactionPostingException(
                         "No transaction found for FTR_ID: " + ftrId);
             }
 
-            logger.info("Transaction updated successfully. FTR_ID: " + ftrId);
+            logger.info(
+                    "Transaction updated successfully. FTR_ID: "
+                    + ftrId
+                    + ", Total records updated: "
+                    + updatedRecords
+            );
 
             return new UpdateTransactionResponseDTO(
                     updatedRecords,
@@ -77,8 +120,11 @@ public class UpdateTransactionService {
             );
 
         } catch (TransactionPostingException e) {
+
             throw e;
+
         } catch (Exception e) {
+
             logger.error("Unexpected error while updating transaction", e);
 
             throw new TransactionPostingException(

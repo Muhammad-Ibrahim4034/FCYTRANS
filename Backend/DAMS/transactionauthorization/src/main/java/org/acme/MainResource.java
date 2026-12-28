@@ -11,8 +11,11 @@ import org.acme.dto.Namedto;
 import org.acme.dto.UpdateTransactionRequestDTO;
 import org.acme.dto.UpdateTransactionResponseDTO;
 import org.acme.dto.GetPostersResponseDTO;
+import org.acme.dto.GetTransactionInfoRequestDTO;
+import org.acme.dto.GetTransactionInfoResponseDTO;
 import org.acme.services.GetAuthExceptionsService;
 import org.acme.services.GetPostersService;
+import org.acme.services.GetTransactionInfoService;
 import org.acme.services.GetUserTransactionsService;
 import org.acme.services.UpdateTransactionService;
 
@@ -42,6 +45,9 @@ public class MainResource {
 
     @Inject 
     UpdateTransactionService updateTransactionService;
+
+    @Inject
+    GetTransactionInfoService getTransactionInfoService;
 
     @GET 
     @Path("/gettransactions")
@@ -162,6 +168,41 @@ public class MainResource {
         } catch (Exception e) {
 
             // logger.error("Error during updating transaction", e);
+
+            return Response.status(Response.Status.OK)
+                    .entity(new ApiResponse(
+                            null,
+                            e.getMessage(),
+                            false
+                    ))
+                    .build();
+        }
+    }
+
+    @POST
+    @Path("/gettransactioninfo")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Authenticated
+    public Response getTransactionInfo(
+            GetTransactionInfoRequestDTO request) {
+
+        try {
+
+            GetTransactionInfoResponseDTO response =
+                    getTransactionInfoService.getTransactionInfo(request);
+
+            return Response.ok(
+                    new ApiResponse(
+                            response,
+                            "Transaction information fetched successfully",
+                            true
+                    )
+            ).build();
+
+        } catch (Exception e) {
+
+            // logger.error("Error fetching transaction information", e);
 
             return Response.status(Response.Status.OK)
                     .entity(new ApiResponse(
