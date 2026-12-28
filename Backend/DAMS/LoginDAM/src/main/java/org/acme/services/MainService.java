@@ -7,24 +7,19 @@ import java.util.Map;
 
 import org.jboss.logging.Logger;
 
-import com.ibm.db2.jcc.am.lo;
-
 import jakarta.enterprise.context.ApplicationScoped;
 
 import jakarta.inject.Inject;
-import jakarta.transaction.TransactionScoped;
 import jakarta.transaction.Transactional;
 
 import org.acme.QueryStore.BatchQuery;
-import org.acme.QueryStore.LoginQuery;
 import org.acme.QueryStore.UserQuery;
 import org.acme.database.Datasources;
 import org.acme.dto.BatchRequestDTO;
 import org.acme.dto.BatchResponseDTO;
 import org.acme.dto.BatchStatus;
-import org.acme.dto.UserInfo;
-import org.acme.dto.loginRequestDTO;
 import org.acme.exceptions.BatchExceptions;
+import org.acme.querystore.select.BatchSelect;
 
 @ApplicationScoped 
 public class MainService {
@@ -39,6 +34,9 @@ public class MainService {
 
     @Inject 
     UserQuery userQuery;
+
+    @Inject 
+    BatchSelect batchSelect;
 
     //===========================================================
     //BATCH OPEN DAM START
@@ -133,16 +131,13 @@ public class MainService {
     
     public String GetBatchID(BatchRequestDTO batchOpenRequestDTO, Connection connection, String status)
     {
-        String selectQuery = """
-            SELECT BATCH_ID
-            FROM FCYTRANSACTION.BATCH
-            WHERE USER_ID = ?
-            AND BRANCH_CODE = ?
-            AND BATCH_DATE = CURRENT DATE
-            AND BATCH_STATUS = ?
-            """;
+        Map<String, String> queryMapObj = null;
 
-        try (PreparedStatement ps = connection.prepareStatement(selectQuery)) {
+        queryMapObj = batchSelect.GetBatchID();
+
+        String query = queryMapObj.get("queryString");
+
+        try (PreparedStatement ps = connection.prepareStatement(query)) {
 
             ps.setString(1, batchOpenRequestDTO.getUserID());
             ps.setString(2, batchOpenRequestDTO.getBranchID());
@@ -367,7 +362,12 @@ public class MainService {
     {
         try
         {
-            String query = "SELECT DR_AMOUNT, CR_AMOUNT  FROM BATCH WHERE USER_ID = ? AND BATCH_DATE = CURRENT DATE AND BATCH_STATUS = 'OPEN' ORDER BY BATCH_ID DESC FETCH FIRST 1 ROW ONLY;";
+            Map<String, String> queryMapObj = null;
+
+            queryMapObj = batchSelect.GetCRDR();
+
+            String query = queryMapObj.get("queryString");
+
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))  
             {
                 preparedStatement.setString(1, batchRequestDTO.getUserID());

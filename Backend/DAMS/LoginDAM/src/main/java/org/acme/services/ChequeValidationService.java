@@ -5,10 +5,12 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Map;
 
 import org.acme.database.Datasources;
 import org.acme.dto.ChequeValidationReqeustDTO;
 import org.acme.dto.ChequeValidationResponseDTO;
+import org.acme.querystore.select.ChequeBookSelect;
 import org.acme.utils.SplitAccNo;
 import org.jboss.logging.Logger;
 
@@ -27,6 +29,9 @@ public class ChequeValidationService
 
     @Inject 
     SplitAccNo splitAccNo;
+
+    @Inject 
+    ChequeBookSelect chequeBookSelect;
 
     @Transactional(rollbackOn = Exception.class)
     public ChequeValidationResponseDTO ValidateCheque(ChequeValidationReqeustDTO chequeValidationReqeustDTO)
@@ -61,16 +66,16 @@ public class ChequeValidationService
             }
             else
             {
-                //cheque is stale
-                if (setStale(chequeValidationReqeustDTO, connection, account)) 
-                {
-                    return new ChequeValidationResponseDTO("Cheque is Stale");
-                }
-                else
-                {
-                    return new ChequeValidationResponseDTO("Error Updating Cheque Status");
-                }
-
+                // //cheque is stale
+                // if (setStale(chequeValidationReqeustDTO, connection, account)) 
+                // {
+                //     return new ChequeValidationResponseDTO("Cheque is Stale");
+                // }
+                // else
+                // {
+                //     return new ChequeValidationResponseDTO("Cheque is Stale");
+                // }
+                return new ChequeValidationResponseDTO("Cheque is Stale");
             }
         }
         catch(Exception e)
@@ -110,7 +115,12 @@ public class ChequeValidationService
         //System.out.println(individualChequeNo); // 7
         
 
-        String query = "SELECT CHEQUE_"+individualChequeNo+" FROM CHEQUE_BOOK WHERE CB_NO = ? AND BRANCH_CODE  = ? AND ACCOUNT_TYPE_ID  = ? AND CUSTOMER_NO = ? AND RUN_NO = ? AND CHECK_DIGIT = ?;";
+
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = chequeBookSelect.GetChequeStatus(individualChequeNo);
+
+        String query = queryMapObj.get("queryString");
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
@@ -140,37 +150,4 @@ public class ChequeValidationService
         }
     }
 
-    public Boolean setStale(ChequeValidationReqeustDTO chequeValidationReqeustDTO, Connection connection, SplitAccNo account)
-    {
-
-        String chequeNo = chequeValidationReqeustDTO.getChequeNo();
-        String chequeBookNo = chequeNo.substring(0, chequeNo.length() - 1);
-        String individualChequeNo = chequeNo.substring(chequeNo.length() - 1);
-
-        //System.out.println(chequeBookNo);       // 10000
-        //System.out.println(individualChequeNo); // 7
-
-        String query = "UPDATE CHEQUE_BOOK SET CHEQUE_"+individualChequeNo+" = 'STALE' WHERE CB_NO = ? AND BRANCH_CODE  = ? AND ACCOUNT_TYPE_ID  = ? AND CUSTOMER_NO = ? AND RUN_NO = ? AND CHECK_DIGIT = ?;";
-        try(PreparedStatement preparedStatement = connection.prepareStatement(query))
-        {
-            preparedStatement.setString(1, chequeBookNo);
-            preparedStatement.setString(2, account.getBranchCode());
-            preparedStatement.setString(3, account.getAccountType());
-            preparedStatement.setString(4, account.getCustomerNo());
-            preparedStatement.setString(5, account.getRunNo());
-            preparedStatement.setString(6, account.getCheckDigit());
-
-            int rowsUpdated = preparedStatement.executeUpdate();
-            if (rowsUpdated > 0) 
-            {
-                return true;
-            }
-            return false;
-        } 
-        catch (Exception e) 
-        {
-            logger.error("Unexpected error occurred while updating cheque status" + chequeValidationReqeustDTO.toString(), e);
-            throw new RuntimeException(e);           
-        }
-    }
 }

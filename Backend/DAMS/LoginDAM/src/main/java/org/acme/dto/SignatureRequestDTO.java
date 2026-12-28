@@ -11,6 +11,9 @@ public class SignatureRequestDTO {
     private String branchCode;
     private String customerNo;
 
+    private String loggedInUserID;
+    private String loggedInBranchCD;
+
     public SignatureRequestDTO() {
     }
 
@@ -61,4 +64,41 @@ public class SignatureRequestDTO {
     public void setCustomerNo(String customerNo) {
         this.customerNo = customerNo;
     }
+
+    public String getLoggedInUserID() {
+        return loggedInUserID;
+    }
+
+    public void setLoggedInUserID(String loggedInUserID) {
+        this.loggedInUserID = loggedInUserID;
+    }
+
+    public String getLoggedInBranchCD() {
+        return loggedInBranchCD;
+    }
+
+    public void setLoggedInBranchCD(String loggedInBranchCD) {
+        this.loggedInBranchCD = loggedInBranchCD;
+    }
+
+    public SignatureRequestDTO(String accountNumber, String accountTitle, String refNo, String instrumentNo,
+            String branchCode, String customerNo, String loggedInUserID, String loggedInBranchCD) {
+        this.accountNumber = accountNumber;
+        this.accountTitle = accountTitle;
+        this.refNo = refNo;
+        this.instrumentNo = instrumentNo;
+        this.branchCode = branchCode;
+        this.customerNo = customerNo;
+        this.loggedInUserID = loggedInUserID;
+        this.loggedInBranchCD = loggedInBranchCD;
+    }
+
+    @Override
+    public String toString() {
+        return "SignatureRequestDTO [accountNumber=" + accountNumber + ", accountTitle=" + accountTitle + ", refNo="
+                + refNo + ", instrumentNo=" + instrumentNo + ", branchCode=" + branchCode + ", customerNo=" + customerNo
+                + ", loggedInUserID=" + loggedInUserID + ", loggedInBranchCD=" + loggedInBranchCD + "]";
+    }
+
+    
 }

@@ -5,11 +5,15 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.acme.database.Datasources;
 import org.acme.dto.AccountDetailRequestDTO;
 import org.acme.dto.AccountDetailResponseDTO;
 import org.acme.dto.AccountNo;
+import org.acme.querystore.select.AccountSelect;
+import org.acme.querystore.select.IDTypesSelect;
+import org.acme.querystore.select.PurposeSelect;
 import org.acme.utils.AccountUtils;
 import org.acme.utils.SplitAccNo;
 import org.jboss.logging.Logger;
@@ -31,6 +35,15 @@ public class ChequeService {
 
     @Inject 
     AccountUtils accountUtils;
+
+    @Inject 
+    AccountSelect accountSelect;
+
+    @Inject 
+    PurposeSelect purposeSelect;
+
+    @Inject 
+    IDTypesSelect idTypesSelect;
 
     @Transactional(rollbackOn = Exception.class)
     public AccountDetailResponseDTO getAccountDetails(AccountDetailRequestDTO accountDetailRequestDTO)
@@ -102,10 +115,12 @@ public class ChequeService {
 
     public String getAccNoFromIBAN(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection)
     {
-        String query = """
-                SELECT BRANCH_CODE, ACCOUNT_TYPE_ID, CUSTOMER_NO, RUN_NO, CHECK_DIGIT  
-                FROM ACCOUNT WHERE IBAN = ?;
-                """;
+
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = accountSelect.GetAccountfromIBAN();
+
+        String query = queryMapObj.get("queryString");
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
@@ -137,17 +152,11 @@ public class ChequeService {
 
     public AccountDetailResponseDTO getDetails(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection, SplitAccNo account,String accountNo)
     {
-        String query = """                        
-                        SELECT a.ACCOUNT_TITLE AS ACCOUNT_TITLE, a.CURRENCY_CODE AS CURRENCY_CODE, 
-                        c.CURRENCY_NAME AS CURRENCY_NAME, a.IBAN AS IBAN, 
-                        a.ACCOUNT_TYPE_ID AS ACCOUNT_TYPE_ID, at2.ACCOUNT_TYPE_NAME AS ACCOUNT_TYPE_NAME, 
-                        c2.CNIC_EXPIRY AS CNIC_EXPIRY, ex.EXCHANGE_RATE AS EXCHANGE_RATE FROM ACCOUNT a
-                        INNER JOIN CURRENCY c ON a.CURRENCY_CODE = c.CURRENCY_CODE 
-                        INNER JOIN ACCOUNT_TYPE at2 ON a.ACCOUNT_TYPE_ID = AT2.ACCOUNT_TYPE_ID 
-                        INNER JOIN CUSTOMER c2 ON c2.CUSTOMER_NO = a.CUSTOMER_NO 
-                        INNER JOIN EXCHANGE_RATE ex on ex.CURRENCY_CODE = c.CURRENCY_CODE
-                        WHERE a.BRANCH_CODE = ? AND a.ACCOUNT_TYPE_ID = ? AND a.CUSTOMER_NO = ? AND a.RUN_NO = ? 
-                        AND a.CHECK_DIGIT = ? AND a.CURRENCY_CODE = ?;""";
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = accountSelect.GetComleteAccountDetails();
+
+        String query = queryMapObj.get("queryString");
                 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
@@ -190,8 +199,14 @@ public class ChequeService {
     
     public List<String> getpurposes(Connection connection)
     {
-        String query = "SELECT PURPOSE_NAME FROM PURPOSE;";
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = purposeSelect.GetPurposes();
+
+        String query = queryMapObj.get("queryString");
+
         List<String> purposes = new ArrayList<>();
+
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
             try(ResultSet resultset = preparedStatement.executeQuery())
@@ -211,8 +226,14 @@ public class ChequeService {
 
     public List<String> getIDtypes(Connection connection)
     {
-        String query = "SELECT ID_TYPE_NAME FROM ID_TYPES;";
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = idTypesSelect.GetIDTypes();
+
+        String query = queryMapObj.get("queryString");
+
         List<String> ids = new ArrayList<>();
+
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
             try(ResultSet resultset = preparedStatement.executeQuery())

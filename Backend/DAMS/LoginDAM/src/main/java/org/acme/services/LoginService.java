@@ -12,6 +12,8 @@ import org.acme.QueryStore.LoginQuery;
 import org.acme.database.Datasources;
 import org.acme.dto.loginRequestDTO;
 import org.acme.dto.loginResponseDTO;
+import org.acme.querystore.select.UsersSelect;
+import org.acme.querystore.update.UsersUpdate;
 import org.jboss.logging.Logger;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -34,6 +36,11 @@ public class LoginService
     @Inject
     JwtService jwtService;
 
+    @Inject 
+    UsersUpdate usersUpdate;
+
+    @Inject 
+    UsersSelect usersSelect;
 
     //===========================================================
     //LOGIN DAM START
@@ -152,9 +159,11 @@ public class LoginService
 
     public Boolean updateInvalidAttempt(loginRequestDTO loginRequestDTO, Connection connection)
     {
-        String query = """
-                UPDATE USERS SET LAST_INVALID_LOGIN = VARCHAR_FORMAT(CURRENT TIMESTAMP + 5 HOURS , 'YYYY-MM-DD HH24:MI:SS'), 
-                INVALID_ATTEMPTS = INVALID_ATTEMPTS + 1 WHERE USER_ID = ? AND BRANCH_CODE = ?;""";
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = usersUpdate.updateLastLogin();
+
+        String query = queryMapObj.get("queryString");
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query)) 
         {
@@ -184,10 +193,11 @@ public class LoginService
 
     public Boolean IsCoolPeriod(loginRequestDTO loginRequestDTO, Connection connection)
     {
-        String query = """
-                SELECT INVALID_ATTEMPTS, LAST_INVALID_LOGIN FROM USERS
-                WHERE USER_ID = ? AND BRANCH_CODE = ?;
-                """;
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = usersSelect.GetInvalid();
+
+        String query = queryMapObj.get("queryString");
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
@@ -232,10 +242,11 @@ public class LoginService
 
     public String getRemainingLockTime(loginRequestDTO loginRequestDTO, Connection connection)
     {
-        String query = """
-                SELECT LAST_INVALID_LOGIN FROM USERS
-                WHERE USER_ID = ? AND BRANCH_CODE = ?;
-                """;
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = usersSelect.GetLastInvalidLogin();
+
+        String query = queryMapObj.get("queryString");
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {

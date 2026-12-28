@@ -121,27 +121,21 @@ public class SignatureService {
 
                         if (rs.next()) {
 
-                            CustomerSignatureDTO signature =
-                                    new CustomerSignatureDTO();
-
-                            signature.setCustomerNo(
-                                    rs.getString("CUSTOMER_NO")
-                            );
-                            signature.setCategory(
-                                    rs.getString("CATEGORY")
-                            );
-                            signature.setSignature(
-                                    rs.getString("SIGNATURE")
-                            );
-                            signature.setCapturedBy(
-                                    rs.getString("CAPTURED_BY")
-                            );
-                            signature.setCertifiedBy(
-                                    rs.getString("CERTIFIED_BY")
-                            );
-                            signature.setAuthorizedBy(
-                                    rs.getString("AUTHORIZED_BY")
-                            );
+                            CustomerSignatureDTO signature = new CustomerSignatureDTO(accountNumber, 
+                                                                                        accountTypeId, 
+                                                                                        accountTitle, 
+                                                                                        rs.getString("SIGNATURE"), 
+                                                                                        rs.getString("CAPTURED_BY"), 
+                                                                                        rs.getString("CERTIFIED_BY"), 
+                                                                                        rs.getString("AUTHORIZED_BY"), 
+                                                                                        rs.getString("CATEGORY"), 
+                                                                                        "S", 
+                                                                                        rs.getString("CATEGORY"), 
+                                                                                        "0", 
+                                                                                        "YES", 
+                                                                                        "NO", 
+                                                                                        rs.getString("CATEGORY"), 
+                                                                                        "Account Holder");
                             
 
                             return new ApiResponse(
@@ -205,22 +199,22 @@ public class SignatureService {
 
                         if (rs.next()) {
 
-                            CustomerSignatureDTO signature =
-                                    new CustomerSignatureDTO();
+                        //     CustomerSignatureDTO signature =
+                        //             new CustomerSignatureDTO();
 
-                            signature.setCustomerNo(
-                                    rs.getString("CUSTOMER_NO")
-                            );
+                        //     signature.setCustomerNo(
+                        //             rs.getString("CUSTOMER_NO")
+                        //     );
 
-                            signature.setSignature(
-                                    rs.getString("SIGNATURE")
-                            );
+                        //     signature.setSignature(
+                        //             rs.getString("SIGNATURE")
+                        //     );
 
-                            return new ApiResponse(
-                                    signature,
-                                    "Customer Signature Fetched Successfully",
-                                    true
-                            );
+                        //     return new ApiResponse(
+                        //             signature,
+                        //             "Customer Signature Fetched Successfully",
+                        //             true
+                        //     );
                         }
                     }
                 }

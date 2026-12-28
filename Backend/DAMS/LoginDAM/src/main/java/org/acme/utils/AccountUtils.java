@@ -3,9 +3,11 @@ package org.acme.utils;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.Map;
 
 import org.acme.dto.AccountDetailRequestDTO;
 import org.acme.dto.AccountNo;
+import org.acme.querystore.select.AccountSelect;
 import org.jboss.logging.Logger;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -17,22 +19,18 @@ public class AccountUtils
     @Inject 
     Logger loggerObj;
 
+    @Inject 
+    AccountSelect accountSelect;
 
     public AccountNo AccountExists(AccountDetailRequestDTO accountDetailRequestDTO, Connection connection, SplitAccNo account, String cc)
     {
         
-        String query = """
-                    SELECT a.BRANCH_CODE AS BRANCH_CODE, a.ACCOUNT_TYPE_ID AS ACCOUNT_TYPE_ID,
-                    a.CUSTOMER_NO AS CUSTOMER_NO, a.RUN_NO AS RUN_NO, a.CHECK_DIGIT AS CHECK_DIGIT, 
-                    as2.AS_NAME AS AS_NAME, a.CURRENCY_CODE AS CURRENCY_CODE FROM ACCOUNT a 
-                    INNER JOIN ACCOUNT_STATUS_MAPPING asm 
-                    ON a.BRANCH_CODE = asm.BRANCH_CODE AND a.ACCOUNT_TYPE_ID = asm.ACCOUNT_TYPE_ID 
-                    AND a.CUSTOMER_NO = asm.CUSTOMER_NO AND a.RUN_NO = asm.RUN_NO AND a.CHECK_DIGIT = asm.CHECK_DIGIT
-                    INNER JOIN ACCOUNT_STATUS as2
-                    ON asm.AS_CODE = as2.AS_CODE 
-                    WHERE a.BRANCH_CODE = ? AND a.ACCOUNT_TYPE_ID = ? AND a.CUSTOMER_NO = ? AND a.RUN_NO = ? 
-                    AND a.CHECK_DIGIT = ?;""";
-                    
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = accountSelect.GetAccountDetails();
+
+        String query = queryMapObj.get("queryString");
+                       
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))        
         {
             preparedStatement.setString(1, account.getBranchCode());
