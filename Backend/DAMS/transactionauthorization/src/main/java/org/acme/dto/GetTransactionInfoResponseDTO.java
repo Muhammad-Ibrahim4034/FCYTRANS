@@ -8,11 +8,16 @@ public class GetTransactionInfoResponseDTO {
     private String customerVoucherYear;
     private String customerInstrumentNo;
     private String customerTransactionNo;
+    private String customerBranchCode;
+    private String customerBranchName;
+
 
     private String currentRefNo;
     private String currentVoucherNo;
     private String currentVoucherYear;
     private String currentTransactionNo;
+    private String currentBranchCode;
+    private String currentBranchName;
 
     public GetTransactionInfoResponseDTO() {
     }
@@ -23,20 +28,28 @@ public class GetTransactionInfoResponseDTO {
             String customerVoucherYear,
             String customerInstrumentNo,
             String customerTransactionNo,
+            String customerBranchCode,
+            String customerBranchName,
             String currentRefNo,
             String currentVoucherNo,
             String currentVoucherYear,
-            String currentTransactionNo) {
+            String currentTransactionNo,
+            String currentBranchCode,
+            String currentBranchName) {
 
         this.customerRefNo = customerRefNo;
         this.customerVoucherNo = customerVoucherNo;
         this.customerVoucherYear = customerVoucherYear;
         this.customerInstrumentNo=customerInstrumentNo;
         this.customerTransactionNo=customerTransactionNo;
+        this.customerBranchCode=currentBranchCode;
+        this.customerBranchName=customerBranchName;
         this.currentRefNo = currentRefNo;
         this.currentVoucherNo = currentVoucherNo;
         this.currentVoucherYear = currentVoucherYear;
         this.currentTransactionNo=currentTransactionNo;
+        this.currentBranchCode=currentBranchCode;
+        this.currentBranchName=currentBranchName;
     }
 
     public String getCustomerRefNo() {
@@ -79,6 +92,22 @@ public class GetTransactionInfoResponseDTO {
         this.customerTransactionNo = customerTransactionNo;
     }
 
+    public String getCustomerBranchCode() {
+        return customerBranchCode;
+    }
+
+    public void setCustomerBranchCode(String customerBranchCode) {
+        this.customerBranchCode = customerBranchCode;
+    }
+
+    public String getCustomerBranchName() {
+        return customerBranchName;
+    }
+
+    public void setCustomerBranchName(String customerBranchName) {
+        this.customerBranchName = customerBranchName;
+    }
+
     public String getCurrentRefNo() {
         return currentRefNo;
     }
@@ -109,5 +138,21 @@ public class GetTransactionInfoResponseDTO {
 
     public void setCurrentTransactionNo(String currentTransactionNo) {
         this.currentTransactionNo = currentTransactionNo;
+    }
+
+    public String getCurrentBranchCode() {
+        return currentBranchCode;
+    }
+
+    public void setCurrentBranchCode(String currentBranchCode) {
+        this.currentBranchCode = currentBranchCode;
+    }
+
+    public String getCurrentBranchName() {
+        return currentBranchName;
+    }
+
+    public void setCurrentBranchName(String currentBranchName) {
+        this.currentBranchName = currentBranchName;
     }
 }

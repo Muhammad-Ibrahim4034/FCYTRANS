@@ -93,16 +93,19 @@ public class GetTransactionInfoService {
 
             // 3. Fetch transactions
             String transactionQuery = """
-                    SELECT REF_NO,
-                           VOUCHER_NO,
-                           VOUCHER_YEAR,
-                           FTR_ID,
-                           GL_IDEN,
-                           BRANCH_CODE,
-                           INSTRUMENT_NO,
-                           TRAN_NO
-                    FROM TRANSACTIONS
-                    WHERE FTR_ID = ?
+                    SELECT T.REF_NO,
+                        T.VOUCHER_NO,
+                        T.VOUCHER_YEAR,
+                        T.FTR_ID,
+                        T.GL_IDEN,
+                        T.BRANCH_CODE,
+                        B.BRANCH_NAME,
+                        T.INSTRUMENT_NO,
+                        T.TRAN_NO
+                    FROM TRANSACTIONS T
+                    INNER JOIN BRANCH B
+                        ON T.BRANCH_CODE = B.BRANCH_CODE
+                    WHERE T.FTR_ID = ?
                     """;
 
             String customerRefNo = null;
@@ -110,11 +113,15 @@ public class GetTransactionInfoService {
             String customerVoucherYear = null;
             String customerInstrumentNo = null;
             String customerTransactionNo = null;
+            String customerBranchcode=null;
+            String customerBranchName=null;
 
             String currentRefNo = null;
             String currentVoucherNo = null;
             String currentVoucherYear = null;
             String currentTransactionNo = null;
+            String currentBranchcode=null;
+            String currentBranchName=null;
 
             boolean customerFound = false;
             boolean currentFound = false;
@@ -127,12 +134,16 @@ public class GetTransactionInfoService {
                 try (ResultSet rs = ps.executeQuery()) {
 
                     while (rs.next()) {
+                        System.out.println(rs+"rohit");
 
                         String refNo = rs.getString("REF_NO");
                         String voucherNo = rs.getString("VOUCHER_NO");
                         String voucherYear = rs.getString("VOUCHER_YEAR");
                         String instrumentNo = rs.getString("INSTRUMENT_NO");
                         String tranNo = rs.getString("TRAN_NO");
+                        String branchName=rs.getNString("BRANCH_NAME");
+                        String branchCode1=rs.getNString("BRANCH_CODE");
+                        System.out.println(branchName+"hh"+branchCode1);
 
                         String glIden = rs.getString("GL_IDEN");
                         String transactionBranch =
@@ -157,6 +168,8 @@ public class GetTransactionInfoService {
                             customerVoucherYear = voucherYear;
                             customerInstrumentNo = instrumentNo;
                             customerTransactionNo = tranNo;
+                            customerBranchcode=branchCode1;
+                            customerBranchName=branchName;
 
                             customerFound = true;
                         }
@@ -179,6 +192,8 @@ public class GetTransactionInfoService {
                             currentVoucherNo = voucherNo;
                             currentVoucherYear = voucherYear;
                             currentTransactionNo = tranNo;
+                            currentBranchcode=branchCode1;
+                            currentBranchName=branchName;
 
                             currentFound = true;
                         }
@@ -212,12 +227,16 @@ public class GetTransactionInfoService {
                         customerVoucherNo,
                         customerVoucherYear,
                         customerInstrumentNo,
+                        customerBranchcode,
+                        customerBranchName,
 
                         null, // customerTransactionNo
 
                         currentRefNo,
                         currentVoucherNo,
                         currentVoucherYear,
+                        currentBranchcode,
+                        currentBranchName,
 
                         null  // currentTransactionNo
                 );
@@ -234,12 +253,16 @@ public class GetTransactionInfoService {
                         customerInstrumentNo,
 
                         customerTransactionNo,
+                        customerBranchcode,
+                        customerBranchName,
 
                         null, // currentRefNo
                         currentVoucherNo,
                         currentVoucherYear,
 
-                        currentTransactionNo
+                        currentTransactionNo,
+                        currentBranchcode,
+                        currentBranchName
                 );
             }
 
