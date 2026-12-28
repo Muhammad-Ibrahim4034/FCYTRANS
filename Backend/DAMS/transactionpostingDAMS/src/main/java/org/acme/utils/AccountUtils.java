@@ -5,8 +5,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Map;
 
-import org.acme.dto.TransactionPostingRequestDTO;
+import org.acme.querystore.select.AccountSelect;
 import org.jboss.logging.Logger;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -17,6 +18,9 @@ public class AccountUtils
 {
     @Inject 
     Logger loggerObj;
+
+    @Inject 
+    AccountSelect accountSelect;
 
     public String AddDashes(String accNo)
     {
@@ -32,12 +36,14 @@ public class AccountUtils
         return branchCD+accTypeID+cusNo+runNo+checkD;
     }
 
-    public Integer getAvailableBalance(TransactionPostingRequestDTO transactionPostingRequestDTO, Connection connection, SplitAccNo accNo)
+    public Integer getAvailableBalance(String cc, Connection connection, SplitAccNo accNo)
     {
-        String query = """
-                        SELECT AVAILABLE_BALANCE FROM ACCOUNT
-                        WHERE BRANCH_CODE = ? AND ACCOUNT_TYPE_ID = ? AND CUSTOMER_NO = ? AND RUN_NO = ? 
-                        AND CHECK_DIGIT = ? AND CURRENCY_CODE = ?;""";
+
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = accountSelect.GetBalance();
+
+        String query = queryMapObj.get("queryString");
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query)) 
         {
@@ -46,7 +52,7 @@ public class AccountUtils
             preparedStatement.setString(3, accNo.getCustomerNo());
             preparedStatement.setString(4, accNo.getRunNo());
             preparedStatement.setString(5, accNo.getCheckDigit());
-            preparedStatement.setString(6, transactionPostingRequestDTO.getCc());
+            preparedStatement.setString(6, cc);
 
             try(ResultSet resultSet = preparedStatement.executeQuery())
             {
@@ -62,7 +68,7 @@ public class AccountUtils
         } 
         catch (Exception e) 
         {
-            loggerObj.error("Unexpected error occurred while cheque validation" + transactionPostingRequestDTO.toString(), e);
+            loggerObj.error("Unexpected error occurred while cheque validation", e);
             throw new RuntimeException(e);         
         }
     }

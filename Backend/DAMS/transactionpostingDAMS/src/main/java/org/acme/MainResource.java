@@ -1,10 +1,13 @@
 package org.acme;
 
 import org.acme.dto.ApiResponse;
+import org.acme.dto.TransactionExceptionReqeustDTO;
+import org.acme.dto.TransactionExceptionResponseDTO;
 import org.acme.dto.TransactionPostingRequestDTO;
 import org.acme.dto.TransactionPostingResponseDTO;
 import org.acme.dto.TransactionVoucherRequestDTO;
 import org.acme.dto.TransactionVoucherResponseDTO;
+import org.acme.services.TransactionExceptionService;
 import org.acme.services.TransactionPostingService;
 import org.acme.services.TransactionVoucherService;
 import org.eclipse.microprofile.jwt.JsonWebToken;
@@ -30,6 +33,9 @@ public class MainResource {
 
     @Inject 
     TransactionVoucherService transactionVoucherService;
+
+    @Inject 
+    TransactionExceptionService transactionExceptionService;
 
     @Inject
     JsonWebToken jwt;
@@ -73,7 +79,7 @@ public class MainResource {
         }
     }
 
-    @GET 
+    @POST 
     @Path("/getvoucher")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
@@ -111,5 +117,46 @@ public class MainResource {
             .build();        
         }
     }
+
+
+    @POST 
+    @Path("/getexception")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes (MediaType.APPLICATION_JSON)
+    @Authenticated 
+    public Response getexception(TransactionExceptionReqeustDTO transactionExceptionReqeustDTO)
+    {
+        try 
+        {
+            String tokenUserID = jwt.getSubject();
+            String tokenBranchID = jwt.getClaim("branchID");
+            if(!tokenBranchID.equals(transactionExceptionReqeustDTO.getBranchCD()) || !tokenUserID.equals(transactionExceptionReqeustDTO.getUserID()))
+            {
+                return Response.status(Response.Status.UNAUTHORIZED)
+                .entity(new ApiResponse(null, "User Unauthorized", false))
+                .build();
+            }
+
+            TransactionExceptionResponseDTO tran = transactionExceptionService.getTransactionException(transactionExceptionReqeustDTO);
+            if (!"Transaction Successfull".equals(tran.getMessage())) 
+            {
+                return Response.status(Response.Status.OK)
+                .entity(new ApiResponse(null, tran.getMessage(), false))
+                .build();
+            }
+            else
+            {
+                return Response.ok(new ApiResponse(tran, tran.getMessage(), true)).build();
+            }
+        } 
+        catch (Exception e) 
+        {
+            System.err.println("Error during Exception Transaction");
+            return Response.status(Response.Status.OK)
+            .entity(new ApiResponse(null, e.getMessage(), false))
+            .build();        
+        }
+    }
+
    
 }

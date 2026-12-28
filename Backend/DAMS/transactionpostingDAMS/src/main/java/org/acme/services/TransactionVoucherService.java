@@ -5,17 +5,19 @@ import org.acme.dto.TransactionVoucher;
 import org.acme.dto.TransactionVoucherRequestDTO;
 import org.acme.dto.TransactionVoucherResponseDTO;
 import org.acme.exceptions.TransactionPostingException;
+import org.acme.querystore.select.AccountSelect;
+import org.acme.querystore.select.GLSelect;
+import org.acme.querystore.select.TransactionSelect;
 import org.acme.utils.AccountUtils;
 import org.acme.utils.SplitAccNo;
 import org.jboss.logging.Logger;
-
-import com.ibm.db2.jcc.am.ch;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -35,6 +37,15 @@ public class TransactionVoucherService
 
     @Inject 
     SplitAccNo splitAccNo;
+
+    @Inject 
+    TransactionSelect transactionSelect;
+
+    @Inject 
+    AccountSelect accountSelect;
+
+    @Inject 
+    GLSelect glSelect;
 
     @Transactional(rollbackOn = Exception.class)
     public TransactionVoucherResponseDTO GenerateTransactionVoucher(TransactionVoucherRequestDTO transactionVoucherRequestDTO)
@@ -63,16 +74,13 @@ public class TransactionVoucherService
 
     public TransactionVoucher getLeg1(TransactionVoucherRequestDTO transactionVoucherRequestDTO, Connection connection, SplitAccNo accNo)
     {
-        String query = """
-                SELECT t.BRANCH_CODE AS BRANCH_CODE, b.BRANCH_NAME AS BRANCH_NAME, t.VOUCHER_NO AS VOUCHER_NO, 
-                t.VOUCHER_YEAR AS VOUCHER_YEAR, t.REF_NO AS REF_NO, t.TRAN_CODE AS TRAN_CODE, t.INSTRUMENT_NO AS INSTRUMENT_NO, 
-                t.ACCOUNT_TYPE_ID AS ACCOUNT_TYPE_ID, t.CUSTOMER_NO AS CUSTOMER_NO, t.RUN_NO AS RUN_NO, 
-                t.CHECK_DIGIT AS CHECK_DIGIT, c.CURRENCY_NAME AS CURRENCY_NAME, t.AMOUNT AS AMOUNT,
-                t.POSTER_ID AS POSTER_ID, t.AUTH_ID AS AUTH_ID FROM TRANSACTIONS t
-                INNER JOIN BRANCH b ON b.BRANCH_CODE = t.BRANCH_CODE INNER JOIN CURRENCY c ON 
-                c.CURRENCY_CODE = t.CURRENCY_CODE WHERE t.FTR_ID = ? AND t.ACCOUNT_TYPE_ID IS NOT NULL
-                AND t.TRAN_CODE = 20401;""";
         
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = transactionSelect.GetTransactionVoucher();
+
+        String query = queryMapObj.get("queryString");
+
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
             preparedStatement.setString(1, transactionVoucherRequestDTO.getFtrID());
@@ -150,22 +158,24 @@ public class TransactionVoucherService
                 }
             }
         } 
-        catch (TransactionPostingException e) {
-    throw e;
-}
-catch (Exception e) {
-    logger.error("Unexpected error while getting leg 1 details", e);
-    throw new TransactionPostingException(
-        "Unexpected error occurred while Fetching Leg 1 details", e
-    );
-}
+        catch (TransactionPostingException e) 
+        {
+            throw e;
+        }
+        catch (Exception e) 
+        {
+            logger.error("Unexpected error while getting leg 1 details", e);
+            throw new TransactionPostingException("Unexpected error occurred while Fetching Leg 1 details", e);
+        }
     }
 
     public String getTitle(String branchCD, String accID, String cusNo, String runNo, String checkDigit, Connection connection)
     {
-        String query = """
-                SELECT ACCOUNT_TITLE FROM ACCOUNT
-                WHERE BRANCH_CODE = ? AND ACCOUNT_TYPE_ID = ? AND CUSTOMER_NO = ? AND RUN_NO = ? AND CHECK_DIGIT = ?;""";
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = accountSelect.GetAccountTitle();
+
+        String query = queryMapObj.get("queryString");
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query);)
         {
@@ -196,15 +206,12 @@ catch (Exception e) {
 
     public List<TransactionVoucher> getMOLegs(TransactionVoucherRequestDTO transactionVoucherRequestDTO, Connection connection, String branchCD)
     {
-        String query = """
-                SELECT t.BRANCH_CODE AS BRANCH_CODE, b.BRANCH_NAME AS BRANCH_NAME, t.VOUCHER_NO AS VOUCHER_NO, 
-                t.VOUCHER_YEAR AS VOUCHER_YEAR, t.REF_NO AS REF_NO, t.TRAN_CODE AS TRAN_CODE, t.INSTRUMENT_NO AS INSTRUMENT_NO, 
-                t.MAIN_HD AS MAIN_HD, t.SUB_HD1 AS SUB_HD1, t.SUB_HD2 AS SUB_HD2, t.GL_IDEN AS GL_IDEN, t.GL_RUN_NO AS GL_RUN_NO, 
-                t.GL_CHECK_DIGIT AS GL_CHECK_DIGIT,c.CURRENCY_NAME AS CURRENCY_NAME, t.AMOUNT AS AMOUNT,
-                t.POSTER_ID AS POSTER_ID, t.AUTH_ID AS AUTH_ID FROM TRANSACTIONS t
-                INNER JOIN BRANCH b ON b.BRANCH_CODE = t.BRANCH_CODE 
-                INNER JOIN CURRENCY c ON c.CURRENCY_CODE = t.CURRENCY_CODE 
-                WHERE t.FTR_ID = ? AND t.ACCOUNT_TYPE_ID IS NULL ORDER BY t.VOUCHER_NO;""";
+        
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = transactionSelect.GetTransactionMOVoucher();
+
+        String query = queryMapObj.get("queryString");
 
         List<TransactionVoucher> vouchers = new ArrayList<>();
 
@@ -237,6 +244,7 @@ catch (Exception e) {
                     String branchCode = resultset.getString("BRANCH_CODE");
                     String branch_Name = resultset.getString("BRANCH_NAME");
                     String tranCode = resultset.getString("TRAN_CODE");
+                    String insNo = resultset.getString("INSTRUMENT_NO");
                     if("20999".equals(tranCode))
                     {
                         //branchCode = resultset.getString("BRANCH_CODE");
@@ -250,7 +258,7 @@ catch (Exception e) {
                         // branch_Name = branchName;
                         cr = resultset.getString("AMOUNT");
                     }
-
+                    
 
                     String postBy = null;
                     String authBy = null;
@@ -271,7 +279,7 @@ catch (Exception e) {
                                                     resultset.getString("VOUCHER_NO")+"/"+resultset.getString("VOUCHER_YEAR"), 
                                                     resultset.getString("REF_NO"), 
                                                     resultset.getString("TRAN_CODE"), 
-                                                    resultset.getString("INSTRUMENT_NO"), 
+                                                    insNo, 
                                                     accNo, 
                                                     title,    
                                                     resultset.getString("CURRENCY_NAME"),
@@ -309,9 +317,11 @@ catch (Exception e) {
 
     public String getGLTitle(String branchCD, String glIden, String mainHD, String subHD1, String subHD2, String runNo, String checkDigit, Connection connection)
     {
-        String query = """
-                SELECT GL_NAME FROM GENERAL_LEDGER WHERE IDEN = ? AND MAIN_HD = ? AND 
-                SUB_HD1 = ? AND SUB_HD2 = ? AND BRANCH_CODE = ? AND RUN_NO = ? AND CHECK_DIGIT = ?;""";
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = glSelect.GetGLTitle();
+
+        String query = queryMapObj.get("queryString");
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query)) 
         {
@@ -338,4 +348,6 @@ catch (Exception e) {
             throw new TransactionPostingException("Unexpected error occurred while Fetching GL title", e);        
         }
     }
+
+    
 }
