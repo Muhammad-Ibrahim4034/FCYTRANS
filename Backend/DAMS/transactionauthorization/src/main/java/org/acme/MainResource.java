@@ -1,5 +1,7 @@
 package org.acme;
 
+import java.util.List;
+
 import org.acme.dto.ApiResponse;
 import org.acme.dto.GetAuthExceptionRequestDTO;
 import org.acme.dto.GetAuthExceptionResponseDTO;
@@ -8,6 +10,8 @@ import org.acme.dto.GetUserTransactionsRequestDTO;
 import org.acme.dto.GetUserTransactionsResponseDTO;
 import org.acme.dto.LoginRequestDto;
 import org.acme.dto.Namedto;
+import org.acme.dto.ReportRequestDTO;
+import org.acme.dto.ReportResponseDTO;
 import org.acme.dto.UpdateTransactionRequestDTO;
 import org.acme.dto.UpdateTransactionResponseDTO;
 import org.acme.dto.GetPostersResponseDTO;
@@ -17,6 +21,7 @@ import org.acme.services.GetAuthExceptionsService;
 import org.acme.services.GetPostersService;
 import org.acme.services.GetTransactionInfoService;
 import org.acme.services.GetUserTransactionsService;
+import org.acme.services.ReportService;
 import org.acme.services.UpdateTransactionService;
 
 import io.quarkus.security.Authenticated;
@@ -48,6 +53,9 @@ public class MainResource {
 
     @Inject
     GetTransactionInfoService getTransactionInfoService;
+
+    @Inject
+    ReportService reportService;
 
     @POST 
     @Path("/gettransactions")
@@ -203,6 +211,40 @@ public class MainResource {
         } catch (Exception e) {
 
             // logger.error("Error fetching transaction information", e);
+
+            return Response.status(Response.Status.OK)
+                    .entity(new ApiResponse(
+                            null,
+                            e.getMessage(),
+                            false
+                    ))
+                    .build();
+        }
+    }
+
+    @POST
+    @Path("/report")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    // @Authenticated
+    public Response report(ReportRequestDTO request) {
+
+        try {
+
+            List<ReportResponseDTO> response =
+                    reportService.getReport(request);
+
+            return Response.ok(
+                    new ApiResponse(
+                            response,
+                            "Report fetched successfully",
+                            true
+                    )
+            ).build();
+
+        } catch (Exception e) {
+
+            // logger.error("Error fetching report", e);
 
             return Response.status(Response.Status.OK)
                     .entity(new ApiResponse(
