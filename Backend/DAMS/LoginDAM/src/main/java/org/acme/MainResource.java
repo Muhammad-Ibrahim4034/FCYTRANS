@@ -40,14 +40,12 @@ import org.acme.services.AccountService;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import org.acme.utils.RequestUtils;
 
 @Path("/main")
 @Produces(MediaType.APPLICATION_JSON)
@@ -92,7 +90,7 @@ public class MainResource
     validateUser validateUser;
 
     @POST 
-    @Path("/Login")
+    @Path("/login")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
     public Response Login(loginRequestDTO loginRequestDTO)
@@ -117,16 +115,13 @@ public class MainResource
     }
     
     @POST 
-    @Path("/BatchOpen")
+    @Path("/batchopen")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
-    @Authenticated
     public Response BatchOpen(BatchRequestDTO batchOpenRequestDTO)
     {
         try
         {
-            validateUser.AuthenticateUser(jwt, batchOpenRequestDTO.getBranchID(), batchOpenRequestDTO.getUserID());
-
             BatchResponseDTO batch = mainService.OpenBatch(batchOpenRequestDTO);
             if (!"Batch Opened successfully".equals(batch.getMessage())) {
                 return Response.status(Response.Status.CONFLICT)
@@ -149,15 +144,15 @@ public class MainResource
 
 
     @POST 
-    @Path("/BatchClose")
+    @Path("/batchclose")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response BatchClose(BatchRequestDTO batchRequestDTO)
     {
         try 
         {
-            validateUser.AuthenticateUser(jwt, batchRequestDTO.getBranchID(), batchRequestDTO.getUserID());
+            //validateUser.AuthenticateUser(jwt, batchRequestDTO.getBranchID(), batchRequestDTO.getUserID());
 
             BatchResponseDTO batch = mainService.CloseBatch(batchRequestDTO);
             if ("Error Closing Batch".equals(batch.getMessage()) || "User does not have any open batch".equals(batch.getMessage())) 
@@ -183,15 +178,15 @@ public class MainResource
 
 
     @POST 
-    @Path("/GetAccount")
+    @Path("/getaccount")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response GetAccount(AccountDetailRequestDTO accountDetailRequestDTO)
     {
         try 
         {
-            validateUser.AuthenticateUser(jwt, accountDetailRequestDTO.getLoggedInBranchCode(), accountDetailRequestDTO.getUserID());
+            //validateUser.AuthenticateUser(jwt, accountDetailRequestDTO.getLoggedInBranchCode(), accountDetailRequestDTO.getUserID());
 
             AccountDetailResponseDTO acc = chequeService.getAccountDetails(accountDetailRequestDTO);
 
@@ -217,15 +212,15 @@ public class MainResource
     }
 
     @POST 
-    @Path("/ValidateCheque")
+    @Path("/validatecheque")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response ValidateCheque(ChequeValidationReqeustDTO chequeValidationReqeustDTO)
     {
         try 
         {
-            validateUser.AuthenticateUser(jwt, chequeValidationReqeustDTO.getLoggedInBranchCD(), chequeValidationReqeustDTO.getLoggedInUserID());
+            //validateUser.AuthenticateUser(jwt, chequeValidationReqeustDTO.getLoggedInBranchCD(), chequeValidationReqeustDTO.getLoggedInUserID());
 
             ChequeValidationResponseDTO chval = chequeValidationService.ValidateCheque(chequeValidationReqeustDTO);
 
@@ -251,13 +246,13 @@ public class MainResource
     }
 
     @POST
-    @Path("/GetAccountDetails")
+    @Path("/getaccountdetails")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response GetAccountDetails(AccountRequestDTO request) 
     {
-        validateUser.AuthenticateUser(jwt, request.getLoggedInBranchCD(), request.getLoggedInUserID());
+        //validateUser.AuthenticateUser(jwt, request.getLoggedInBranchCD(), request.getLoggedInUserID());
 
         ApiResponse response = accountService.GetAccountDetails(request);
 
@@ -273,7 +268,7 @@ public class MainResource
     }
 
     @POST
-    @Path("/GetCustomerSignature")
+    @Path("/getcustomersignature")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
     public Response GetCustomerSignature(SignatureRequestDTO request) 
@@ -294,14 +289,14 @@ public class MainResource
     }
 
     @POST
-    @Path("/GetAllCurrencies")
+    @Path("/getallcurrencies")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response GetAllCurrencies(CurrencyRequestDTO request) {
 
         try {
-            validateUser.AuthenticateUser(jwt, request.getLoggedInBranchCD(), request.getLoggedInUserID());
+            //validateUser.AuthenticateUser(jwt, request.getLoggedInBranchCD(), request.getLoggedInUserID());
 
             List<CurrencyDTO> currencies =
                     currencyService.GetAllCurrencies();
@@ -340,14 +335,14 @@ public class MainResource
     }
 
     @POST
-    @Path("/GetAllBranches")
+    @Path("/getallbranches")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response GetAllBranches(BranchRequestDTO request) {
 
         try {
-            validateUser.AuthenticateUser(jwt, request.getLoggedInBranchCD(), request.getLoggedInUserID());
+            //validateUser.AuthenticateUser(jwt, request.getLoggedInBranchCD(), request.getLoggedInUserID());
 
             List<BranchDTO> branches = branchService.GetAllBranches();
 
@@ -388,15 +383,15 @@ public class MainResource
 
 
     @POST
-    @Path("/Logout")
+    @Path("/logout")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response Logout(logoutRequestDTO logoutRequestDTO) {
 
         try {
 
-            validateUser.AuthenticateUser(jwt, logoutRequestDTO.getLoggedInBranchCD(), logoutRequestDTO.getLoggedInUserID());
+            //validateUser.AuthenticateUser(jwt, logoutRequestDTO.getLoggedInBranchCD(), logoutRequestDTO.getLoggedInUserID());
 
 
             // =========================================
@@ -421,14 +416,14 @@ public class MainResource
     @Path("/getlocalequivalent")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response GetLocalEquivalent(LocalEquivalentrequestDTO localEquivalentrequestDTO) 
     {
 
         try 
         {
 
-            validateUser.AuthenticateUser(jwt, localEquivalentrequestDTO.getLoggedInBranchCD(), localEquivalentrequestDTO.getLoggedInUserID());
+            //validateUser.AuthenticateUser(jwt, localEquivalentrequestDTO.getLoggedInBranchCD(), localEquivalentrequestDTO.getLoggedInUserID());
             
             String localEquivalent = getLocalEquivalent.getlocalequivalent(localEquivalentrequestDTO);
             if (localEquivalent == null || localEquivalent.isEmpty()) {

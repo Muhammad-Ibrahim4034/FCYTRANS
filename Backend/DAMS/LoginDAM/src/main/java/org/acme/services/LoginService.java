@@ -73,7 +73,6 @@ public class LoginService
 
                             if(updateUser(loginRequestDTO, connection).equals("User Updated"))
                             {
-                                String token = jwtService.generateToken(resultSet.getString("USER_ID"), resultSet.getString("BRANCH_CODE"));
 
                                 return new loginResponseDTO(resultSet.getString("USER_ID"), 
                                                             resultSet.getString("BRANCH_CODE"), 
@@ -84,7 +83,7 @@ public class LoginService
                                                             resultSet.getString("INVALID_ATTEMPTs"), 
                                                             resultSet.getString("LAST_LOGGED_IN"), 
                                                             "Login Success",
-                                                            token,
+                                                            null,
                                                             resultSet.getBoolean("BRANCH_AD"));
                             }
                         }
