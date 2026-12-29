@@ -49,11 +49,11 @@ public class MainResource {
     @Inject
     GetTransactionInfoService getTransactionInfoService;
 
-    @GET 
+    @POST 
     @Path("/gettransactions")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
-    @Authenticated 
+    //@Authenticated 
     public Response gettransactions(GetUserTransactionsRequestDTO getUserTransactionsRequestDTO)
     {
         try 
@@ -117,7 +117,7 @@ public class MainResource {
     @Path("/getauhtexception")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
-    @Authenticated 
+    //@Authenticated 
     public Response getauhtexception(GetAuthExceptionRequestDTO getAuthExceptionRequestDTO)
     {
         try 
@@ -149,7 +149,7 @@ public class MainResource {
     @Path("/updatetransaction")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response updateTransaction(UpdateTransactionRequestDTO request) {
 
         try {
@@ -183,7 +183,7 @@ public class MainResource {
     @Path("/gettransactioninfo")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Authenticated
+    //@Authenticated
     public Response getTransactionInfo(
             GetTransactionInfoRequestDTO request) {
 

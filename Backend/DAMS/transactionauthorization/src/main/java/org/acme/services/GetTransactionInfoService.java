@@ -133,7 +133,8 @@ public class GetTransactionInfoService {
 
                 try (ResultSet rs = ps.executeQuery()) {
 
-                    while (rs.next()) {
+                    while (rs.next()) 
+                    {
                         System.out.println(rs+"rohit");
 
                         String refNo = rs.getString("REF_NO");
@@ -152,12 +153,10 @@ public class GetTransactionInfoService {
                         // 4. Customer transaction
                         // GL_IDEN = M
                         // BRANCH_CODE != loggedInBranchCD
-
-                        if ("M".equalsIgnoreCase(glIden)
-                                && transactionBranch != null
-                                && !branchCode.equals(
-                                        transactionBranch.trim())) {
-
+//"M".equalsIgnoreCase(glIden) && transactionBranch != null && !branchCode.equals(transactionBranch.trim())
+                        if ("M".equalsIgnoreCase(glIden) && transactionBranch != null && !branchCode.equals(transactionBranch.trim())) 
+                        {
+                        System.out.println(branchName+"  "+branchCode1);
                             if (customerFound) {
                                 throw new TransactionPostingException(
                                         "Multiple customer transactions found");
@@ -170,9 +169,11 @@ public class GetTransactionInfoService {
                             customerTransactionNo = tranNo;
                             customerBranchcode=branchCode1;
                             customerBranchName=branchName;
+                        System.out.println(customerBranchcode+"  "+customerBranchName);
 
                             customerFound = true;
                         }
+                        System.out.println(customerBranchcode+"  "+customerBranchName);
 
                         // 5. Current branch transaction
                         // GL_IDEN = A
@@ -198,6 +199,8 @@ public class GetTransactionInfoService {
                             currentFound = true;
                         }
                     }
+                                            System.out.println(customerBranchcode+"  "+customerBranchName);
+
                 }
             }
 
@@ -220,6 +223,7 @@ public class GetTransactionInfoService {
 
             // PST USER
             if (hasPSTPermission && !hasAUTHPermission) {
+                        System.out.println(customerBranchcode+"  "+customerBranchName);
 
                 return new GetTransactionInfoResponseDTO(
 
@@ -227,18 +231,18 @@ public class GetTransactionInfoService {
                         customerVoucherNo,
                         customerVoucherYear,
                         customerInstrumentNo,
+                        null,
                         customerBranchcode,
                         customerBranchName,
 
-                        null, // customerTransactionNo
 
                         currentRefNo,
                         currentVoucherNo,
                         currentVoucherYear,
+                        null,
                         currentBranchcode,
-                        currentBranchName,
+                        currentBranchName
 
-                        null  // currentTransactionNo
                 );
             }
 

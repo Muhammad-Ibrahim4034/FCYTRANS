@@ -42,7 +42,7 @@ public class GetTransactionInfoResponseDTO {
         this.customerVoucherYear = customerVoucherYear;
         this.customerInstrumentNo=customerInstrumentNo;
         this.customerTransactionNo=customerTransactionNo;
-        this.customerBranchCode=currentBranchCode;
+        this.customerBranchCode=customerBranchCode;
         this.customerBranchName=customerBranchName;
         this.currentRefNo = currentRefNo;
         this.currentVoucherNo = currentVoucherNo;
