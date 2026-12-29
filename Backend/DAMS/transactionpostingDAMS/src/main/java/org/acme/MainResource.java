@@ -15,7 +15,6 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -44,19 +43,19 @@ public class MainResource {
     @Path("/posttransaction")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
-    @Authenticated 
+    //@Authenticated 
     public Response posttransaction(TransactionPostingRequestDTO transactionPostingRequestDTO)
     {
         try 
         {
-            String tokenUserID = jwt.getSubject();
-            String tokenBranchID = jwt.getClaim("branchID");
-            if(!tokenBranchID.equals(transactionPostingRequestDTO.getBranchCD()) || !tokenUserID.equals(transactionPostingRequestDTO.getUserID()))
-            {
-                return Response.status(Response.Status.UNAUTHORIZED)
-                .entity(new ApiResponse(null, "User Unauthorized", false))
-                .build();
-            }
+            // String tokenUserID = jwt.getSubject();
+            // String tokenBranchID = jwt.getClaim("branchID");
+            // if(!tokenBranchID.equals(transactionPostingRequestDTO.getBranchCD()) || !tokenUserID.equals(transactionPostingRequestDTO.getUserID()))
+            // {
+            //     return Response.status(Response.Status.UNAUTHORIZED)
+            //     .entity(new ApiResponse(null, "User Unauthorized", false))
+            //     .build();
+            // }
 
             TransactionPostingResponseDTO tran = transactionPostingService.postTransaction(transactionPostingRequestDTO);
             if (!"Transaction Successfull".equals(tran.getMessage())) 
@@ -83,19 +82,19 @@ public class MainResource {
     @Path("/getvoucher")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
-    @Authenticated 
+    //@Authenticated 
     public Response getvoucher(TransactionVoucherRequestDTO transactionVoucherRequestDTO)
     {
         try 
         {
-            String tokenUserID = jwt.getSubject();
-            String tokenBranchID = jwt.getClaim("branchID");
-            if(!tokenBranchID.equals(transactionVoucherRequestDTO.getBranchID()) || !tokenUserID.equals(transactionVoucherRequestDTO.getPosterID()))
-            {
-                return Response.status(Response.Status.UNAUTHORIZED)
-                .entity(new ApiResponse(null, "User Unauthorized", false))
-                .build();
-            }
+            // String tokenUserID = jwt.getSubject();
+            // String tokenBranchID = jwt.getClaim("branchID");
+            // if(!tokenBranchID.equals(transactionVoucherRequestDTO.getBranchID()) || !tokenUserID.equals(transactionVoucherRequestDTO.getPosterID()))
+            // {
+            //     return Response.status(Response.Status.UNAUTHORIZED)
+            //     .entity(new ApiResponse(null, "User Unauthorized", false))
+            //     .build();
+            // }
 
             TransactionVoucherResponseDTO tran = transactionVoucherService.GenerateTransactionVoucher(transactionVoucherRequestDTO);
             if (tran == null) 
@@ -123,19 +122,19 @@ public class MainResource {
     @Path("/getexception")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes (MediaType.APPLICATION_JSON)
-    @Authenticated 
+    //@Authenticated 
     public Response getexception(TransactionExceptionReqeustDTO transactionExceptionReqeustDTO)
     {
         try 
         {
-            String tokenUserID = jwt.getSubject();
-            String tokenBranchID = jwt.getClaim("branchID");
-            if(!tokenBranchID.equals(transactionExceptionReqeustDTO.getBranchCD()) || !tokenUserID.equals(transactionExceptionReqeustDTO.getUserID()))
-            {
-                return Response.status(Response.Status.UNAUTHORIZED)
-                .entity(new ApiResponse(null, "User Unauthorized", false))
-                .build();
-            }
+            // String tokenUserID = jwt.getSubject();
+            // String tokenBranchID = jwt.getClaim("branchID");
+            // if(!tokenBranchID.equals(transactionExceptionReqeustDTO.getBranchCD()) || !tokenUserID.equals(transactionExceptionReqeustDTO.getUserID()))
+            // {
+            //     return Response.status(Response.Status.UNAUTHORIZED)
+            //     .entity(new ApiResponse(null, "User Unauthorized", false))
+            //     .build();
+            // }
 
             TransactionExceptionResponseDTO tran = transactionExceptionService.getTransactionException(transactionExceptionReqeustDTO);
             if (!"Transaction Successfull".equals(tran.getMessage())) 
