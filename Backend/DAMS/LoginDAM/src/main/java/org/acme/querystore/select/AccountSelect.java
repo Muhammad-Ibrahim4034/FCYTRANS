@@ -87,4 +87,25 @@ public class AccountSelect
 
         return queryMapObj;
     }
+
+
+    public Map<String, String> GetAccountTitle() 
+    {
+
+        Map<String, String> queryMapObj = new HashMap<>();
+
+        String query = """
+                SELECT ACCOUNT_TITLE FROM ACCOUNT
+                WHERE BRANCH_CODE = ? AND ACCOUNT_TYPE_ID = ? AND CUSTOMER_NO = ? AND RUN_NO = ? AND CHECK_DIGIT = ?;""";
+
+
+        loggerObj.info("QUERY _____ " + query);
+
+        queryMapObj.put("queryString", query);
+
+        queryMapObj.put("errorMessage",
+                "TieUp 201: No Data Found Against Account Number");
+
+        return queryMapObj;
+    }
 }

@@ -55,10 +55,20 @@ public class SignatureQuery {
         String query = """
                 SELECT
                     T.CUSTOMER_NO,
-                    C.SIGNATURE
-                FROM FCYTRANSACTION.TRANSACTION T
-                INNER JOIN FCYTRANSACTION.CUSTOMER C
-                    ON T.CUSTOMER_NO = C.CUSTOMER_NO
+                    T.ACCOUNT_TYPE_ID,
+                    T.BRANCH_CODE,
+                    T.RUN_NO,
+                    T.CHECK_DIGIT,
+                    S.SIGNATURE,
+                    A.CATEGORY,
+                    S.SIGNATURE,
+                    S.CAPTURED_BY,
+                    S.CERTIFIED_BY,
+                    S.AUTHORIZED_BY
+                FROM FCYTRANSACTION.TRANSACTIONS T
+                INNER JOIN SIGNATURE s ON (s.CUSTOMER_NO = T.CUSTOMER_NO AND s.BRANCH_CODE = T.BRANCH_CODE)
+                INNER JOIN FCYTRANSACTION.ACCOUNT A
+                    ON S.CUSTOMER_NO = A.CUSTOMER_NO
                 WHERE T.REF_NO = ?
                 AND T.INSTRUMENT_NO = ?
                 AND T.BRANCH_CODE = ?

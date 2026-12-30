@@ -10,6 +10,9 @@ import javax.sql.DataSource;
 
 import org.acme.QueryStore.SignatureQuery;
 import org.acme.dto.SignatureRequestDTO;
+import org.acme.exceptions.BatchExceptions;
+import org.acme.querystore.select.AccountSelect;
+import org.acme.utils.AccountUtils;
 import org.acme.dto.CustomerSignatureDTO;
 import org.acme.dto.ApiResponse;
 import org.jboss.logging.Logger;
@@ -28,6 +31,9 @@ public class SignatureService {
 
     @Inject
     DataSource dataSource;
+
+    @Inject 
+    AccountUtils accountUtils;
 
     public ApiResponse GetCustomerSignature(SignatureRequestDTO request) {
 
@@ -188,6 +194,10 @@ public class SignatureService {
                 try (Connection con = dataSource.getConnection();
                      PreparedStatement ps = con.prepareStatement(query)) {
 
+                    loggerObj.info(refNo);
+                    loggerObj.info(instrumentNo);
+                    loggerObj.info(branchCode);
+                    loggerObj.info(customerNo);
                     ps.setString(1, refNo);
                     ps.setString(2, instrumentNo);
                     ps.setString(3, branchCode);
@@ -199,22 +209,39 @@ public class SignatureService {
 
                         if (rs.next()) {
 
-                        //     CustomerSignatureDTO signature =
-                        //             new CustomerSignatureDTO();
+                            String accountNumber = accountUtils.AddDashes(accountUtils.CombineAccNo(rs.getString("BRANCH_CODE"), 
+                                                                                                    rs.getString("ACCOUNT_TYPE_ID"), 
+                                                                                                    rs.getString("CUSTOMER_NO"), 
+                                                                                                    rs.getString("RUN_NO"), 
+                                                                                                    rs.getString("CHECK_DIGIT")));
+                            String accountTitle = getTitle(rs.getString("BRANCH_CODE"), 
+                                                            rs.getString("ACCOUNT_TYPE_ID"), 
+                                                            rs.getString("CUSTOMER_NO"), 
+                                                            rs.getString("RUN_NO"), 
+                                                            rs.getString("CHECK_DIGIT"), con);
+                                                            
+                            CustomerSignatureDTO signature = new CustomerSignatureDTO(accountNumber, 
+                                                                                        rs.getString("ACCOUNT_TYPE_ID"), 
+                                                                                        accountTitle, 
+                                                                                        rs.getString("SIGNATURE"), 
+                                                                                        rs.getString("CAPTURED_BY"), 
+                                                                                        rs.getString("CERTIFIED_BY"), 
+                                                                                        rs.getString("AUTHORIZED_BY"), 
+                                                                                        rs.getString("CATEGORY"), 
+                                                                                        "S", 
+                                                                                        rs.getString("CATEGORY"), 
+                                                                                        "0", 
+                                                                                        "YES", 
+                                                                                        "NO", 
+                                                                                        rs.getString("CATEGORY"), 
+                                                                                        "Account Holder");
+                            
 
-                        //     signature.setCustomerNo(
-                        //             rs.getString("CUSTOMER_NO")
-                        //     );
-
-                        //     signature.setSignature(
-                        //             rs.getString("SIGNATURE")
-                        //     );
-
-                        //     return new ApiResponse(
-                        //             signature,
-                        //             "Customer Signature Fetched Successfully",
-                        //             true
-                        //     );
+                            return new ApiResponse(
+                                    signature,
+                                    "Customer Signature Fetched Successfully",
+                                    true
+                            );
                         }
                     }
                 }
@@ -248,4 +275,43 @@ public class SignatureService {
     private boolean isNotEmpty(String value) {
         return value != null && !value.trim().isEmpty();
     }
+
+    @Inject 
+    AccountSelect accountSelect;
+
+    public String getTitle(String branchCD, String accID, String cusNo, String runNo, String checkDigit, Connection connection)
+    {
+        Map<String, String> queryMapObj = null;
+
+        queryMapObj = accountSelect.GetAccountTitle();
+
+        String query = queryMapObj.get("queryString");
+
+        try(PreparedStatement preparedStatement = connection.prepareStatement(query);)
+        {
+            preparedStatement.setString(1, branchCD);
+            preparedStatement.setString(2, accID);
+            preparedStatement.setString(3, cusNo);
+            preparedStatement.setString(4, runNo);
+            preparedStatement.setString(5, checkDigit);
+
+            try(ResultSet resultSet = preparedStatement.executeQuery())
+            {
+                if(resultSet.next())
+                {
+                    return resultSet.getString("ACCOUNT_TITLE");
+                }
+                else
+                {
+                    throw new BatchExceptions("Error Fetching account title");
+                }
+            }
+        } 
+        catch (Exception e) 
+        {
+            loggerObj.error("Unexpected error while getting account title", e);
+            throw new BatchExceptions("Unexpected error occurred while Fetching account title", e);       
+        }
+    }
+
 }
