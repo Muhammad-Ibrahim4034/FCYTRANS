@@ -67,6 +67,8 @@ public class ReportQuery {
 
                 WHERE B.BRANCH_CODE = ?
                     AND B.POSTER_ID = ?
+                    AND B.POST_DATE >= ?
+                    AND B.POST_DATE <= ?
                     AND (
                         B.CUSTOMER_NO IS NULL
                         OR TRIM(B.CUSTOMER_NO) = ''

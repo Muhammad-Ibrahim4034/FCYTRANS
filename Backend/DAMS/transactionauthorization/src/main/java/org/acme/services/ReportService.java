@@ -3,6 +3,9 @@ package org.acme.services;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,8 +74,14 @@ public class ReportService {
             try (PreparedStatement ps =
                     connection.prepareStatement(query)) {
 
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+                LocalDate fromDate = LocalDate.parse(request.getDateFrom(), formatter);
+                LocalDate toDate = LocalDate.parse(request.getDateTo(), formatter);
+
                 ps.setString(1, branchCode);
                 ps.setString(2, userId);
+                ps.setTimestamp(3, Timestamp.valueOf(fromDate.atStartOfDay()));
+                ps.setTimestamp(4,Timestamp.valueOf(toDate.atStartOfDay()));
 
                 try (ResultSet rs = ps.executeQuery()) {
 
