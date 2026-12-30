@@ -3,6 +3,7 @@ import org.acme.dto.GetAuthExceptionRequestDTO;
 import org.acme.dto.GetPostersRequestDTO;
 import org.acme.dto.GetTransactionInfoRequestDTO;
 import org.acme.dto.GetUserTransactionsRequestDTO;
+import org.acme.dto.ReportRequestDTO;
 import org.acme.dto.UpdateTransactionRequestDTO;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
@@ -40,5 +41,9 @@ public interface  TransactionAuthClient
     @POST
     @Path("/gettransactioninfo")
     Response GetTransactionResponse(@Valid GetTransactionInfoRequestDTO getTransactionInfoRequestDTO);
+
+    @POST
+    @Path("/report")
+    Response GetReportResponse(@Valid ReportRequestDTO reportRequestDTO);
 
 }

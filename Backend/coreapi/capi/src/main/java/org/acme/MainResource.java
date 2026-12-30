@@ -12,6 +12,7 @@ import org.acme.dto.GetPostersRequestDTO;
 import org.acme.dto.GetTransactionInfoRequestDTO;
 import org.acme.dto.GetUserTransactionsRequestDTO;
 import org.acme.dto.LocalEquivalentrequestDTO;
+import org.acme.dto.ReportRequestDTO;
 import org.acme.dto.SignatureRequestDTO;
 import org.acme.dto.TransactionExceptionReqeustDTO;
 import org.acme.dto.TransactionPostingRequestDTO;
@@ -252,9 +253,17 @@ public class MainResource
     @Authenticated 
     public Response TransactionVoucher(TransactionVoucherRequestDTO transactionVoucherRequestDTO)
     {
-
+        String userID;
+        if(transactionVoucherRequestDTO.getLoggedInUserID() == null)
+        {
+            userID = transactionVoucherRequestDTO.getPosterID();
+        }
+        else
+        {
+            userID = transactionVoucherRequestDTO.getLoggedInUserID();
+        }
         Response validationResponse = validateUser.AuthenticateUser(jwt,transactionVoucherRequestDTO.getBranchID(),
-                                                                    transactionVoucherRequestDTO.getPosterID());
+                                                                    userID);
 
         if (validationResponse != null) {
             return validationResponse;
@@ -357,5 +366,21 @@ public class MainResource
         }
 
         return transactionAuthService.GetTransactionInfo(getTransactionInfoRequestDTO);
+    }
+
+    @POST 
+    @Path("/GetReport")
+    @Authenticated 
+    public Response GetReport(ReportRequestDTO reportRequestDTO)
+    {
+
+        Response validationResponse = validateUser.AuthenticateUser(jwt,reportRequestDTO.getLoggedInBranchCD(),
+                                                                    reportRequestDTO.getLoggedInUserID());
+
+        if (validationResponse != null) {
+            return validationResponse;
+        }
+
+        return transactionAuthService.GetReport(reportRequestDTO);
     }
 }

@@ -5,6 +5,7 @@ import org.acme.dto.GetAuthExceptionRequestDTO;
 import org.acme.dto.GetPostersRequestDTO;
 import org.acme.dto.GetTransactionInfoRequestDTO;
 import org.acme.dto.GetUserTransactionsRequestDTO;
+import org.acme.dto.ReportRequestDTO;
 import org.acme.dto.TransactionPostingRequestDTO;
 import org.acme.dto.UpdateTransactionRequestDTO;
 import org.acme.webclient.TransactionAuthClient;
@@ -130,6 +131,28 @@ public class TransactionAuthService
         catch (Exception e) 
         {
             throw new RuntimeException("Failed to process get transaction info response", e);
+        }
+    }
+
+    public Response GetReport(ReportRequestDTO reportRequestDTO) 
+    {
+        try (Response downstreamResponse = transactionAuthClient.GetReportResponse(reportRequestDTO)) 
+        {
+
+            String responseBody = downstreamResponse.readEntity(String.class);
+
+            ObjectMapper objectMapper = new ObjectMapper();
+
+            ApiResponse apiResponse = objectMapper.readValue(responseBody,ApiResponse.class);
+
+            return Response.status(downstreamResponse.getStatus())
+                    .entity(apiResponse)
+                    .build();
+
+        } 
+        catch (Exception e) 
+        {
+            throw new RuntimeException("Failed to process get report response", e);
         }
     }
 }
