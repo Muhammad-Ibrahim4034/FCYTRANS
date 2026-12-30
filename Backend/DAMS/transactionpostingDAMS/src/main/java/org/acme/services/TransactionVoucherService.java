@@ -54,11 +54,19 @@ public class TransactionVoucherService
         {
             List<TransactionVoucher> vouchers = new ArrayList<>();
 
-            SplitAccNo accNo = splitAccNo.splitAccNo(transactionVoucherRequestDTO.getAccNo());
+            if(transactionVoucherRequestDTO.getAccNo().equals(""))
+            {
+                vouchers.add(getLeg1(transactionVoucherRequestDTO, connection));
+                vouchers.addAll(getMOLegs(transactionVoucherRequestDTO, connection, null));
+            }
+            else
+            {
+                SplitAccNo accNo = splitAccNo.splitAccNo(transactionVoucherRequestDTO.getAccNo());
 
-            vouchers.add(getLeg1(transactionVoucherRequestDTO, connection, accNo));
-            vouchers.addAll(getMOLegs(transactionVoucherRequestDTO, connection, accNo.getBranchCode()));
-
+                vouchers.add(getLeg1(transactionVoucherRequestDTO, connection));
+                vouchers.addAll(getMOLegs(transactionVoucherRequestDTO, connection, accNo.getBranchCode()));
+            }
+            
             return new TransactionVoucherResponseDTO(vouchers);
         } 
         catch (TransactionPostingException e) 
@@ -72,7 +80,7 @@ public class TransactionVoucherService
         }
     }
 
-    public TransactionVoucher getLeg1(TransactionVoucherRequestDTO transactionVoucherRequestDTO, Connection connection, SplitAccNo accNo)
+    public TransactionVoucher getLeg1(TransactionVoucherRequestDTO transactionVoucherRequestDTO, Connection connection)
     {
         
         Map<String, String> queryMapObj = null;
@@ -85,35 +93,40 @@ public class TransactionVoucherService
         {
             preparedStatement.setString(1, transactionVoucherRequestDTO.getFtrID());
 
-            logger.info("FTR_ID: " + transactionVoucherRequestDTO.getFtrID());
-            logger.info("POSTER_ID: " + transactionVoucherRequestDTO.getPosterID());
-            logger.info("BRANCH_ID: " + transactionVoucherRequestDTO.getBranchID());
-            logger.info("POST_DATE: " + transactionVoucherRequestDTO.getPostdate());
-            logger.info("BATCH_ID: " + transactionVoucherRequestDTO.getBatchID());
-            logger.info("CC: " + transactionVoucherRequestDTO.getCc());
+            // logger.info("FTR_ID: " + transactionVoucherRequestDTO.getFtrID());
+            // logger.info("POSTER_ID: " + transactionVoucherRequestDTO.getPosterID());
+            // logger.info("BRANCH_ID: " + transactionVoucherRequestDTO.getBranchID());
+            // logger.info("POST_DATE: " + transactionVoucherRequestDTO.getPostdate());
+            // logger.info("BATCH_ID: " + transactionVoucherRequestDTO.getBatchID());
+            // logger.info("CC: " + transactionVoucherRequestDTO.getCc());
 
             try(ResultSet resultSet = preparedStatement.executeQuery())
             {
                 if(resultSet.next())
                 {
-                    String acc_No = accountUtils.AddDashes(accountUtils.CombineAccNo(accNo.getBranchCode(), 
-                                                                                    accNo.getAccountType(), 
-                                                                                    accNo.getCustomerNo(), 
-                                                                                    accNo.getRunNo(), 
-                                                                                    accNo.getCheckDigit()));
+                    String branchCd = resultSet.getString("BRANCH_CODE");
+                    String accID = resultSet.getString("ACCOUNT_TYPE_ID");
+                    String cNo = resultSet.getString("CUSTOMER_NO");
+                    String runNo = resultSet.getString("RUN_NO");
+                    String checkDigit = resultSet.getString("CHECK_DIGIT");
+                    String acc_No = accountUtils.AddDashes(accountUtils.CombineAccNo(branchCd, 
+                                                                                    accID, 
+                                                                                    cNo, 
+                                                                                    runNo, 
+                                                                                    checkDigit));
 
-                    logger.info("Account details:");
-                    logger.info("Branch: " + resultSet.getString("BRANCH_CODE"));
-                    logger.info("Account Type: " + resultSet.getString("ACCOUNT_TYPE_ID"));
-                    logger.info("Customer No: " + resultSet.getString("CUSTOMER_NO"));
-                    logger.info("Run No: " + resultSet.getString("RUN_NO"));
-                    logger.info("Check Digit: " + resultSet.getString("CHECK_DIGIT"));
+                    // logger.info("Account details:");
+                    // logger.info("Branch: " + resultSet.getString("BRANCH_CODE"));
+                    // logger.info("Account Type: " + resultSet.getString("ACCOUNT_TYPE_ID"));
+                    // logger.info("Customer No: " + resultSet.getString("CUSTOMER_NO"));
+                    // logger.info("Run No: " + resultSet.getString("RUN_NO"));
+                    // logger.info("Check Digit: " + resultSet.getString("CHECK_DIGIT"));
 
-                    String title = getTitle(accNo.getBranchCode(), 
-                                            accNo.getAccountType(), 
-                                            accNo.getCustomerNo(), 
-                                            accNo.getRunNo(), 
-                                            accNo.getCheckDigit(),
+                    String title = getTitle(branchCd, 
+                                            accID, 
+                                            cNo, 
+                                            runNo, 
+                                            checkDigit,
                                             connection);
 
                     
@@ -134,6 +147,11 @@ public class TransactionVoucherService
                         voucherType = "INTER BRANCH FCY VOUCHER";
                         voucherStatus = "UNAUTHORIZED";
                         ftrID_Year = transactionVoucherRequestDTO.getFtrID()+"/"+resultSet.getString("VOUCHER_YEAR");
+
+                        if(!IsValidDetails(transactionVoucherRequestDTO, connection))
+                        {
+                            throw new TransactionPostingException("Wrong Details Entered");
+                        }
                     }
                         
                     return new TransactionVoucher(resultSet.getString("BRANCH_NAME")+"-"+resultSet.getString("BRANCH_CODE"), 
@@ -349,5 +367,41 @@ public class TransactionVoucherService
         }
     }
 
+    public Boolean IsValidDetails(TransactionVoucherRequestDTO transactionVoucherRequestDTO, Connection connection)
+    {
+        String query = """
+                SELECT INSTRUMENT_NO, AMOUNT, CUSTOMER_NO, BRANCH_CODE FROM TRANSACTIONS 
+                WHERE FTR_ID = ? AND ACCOUNT_TYPE_ID IS NOT NULL;""";
+
+        try(PreparedStatement preparedStatement = connection.prepareStatement(query))
+        {
+            preparedStatement.setString(1, transactionVoucherRequestDTO.getFtrID());
+
+            try(ResultSet resultSet = preparedStatement.executeQuery())
+            {
+                if(resultSet.next())
+                {
+
+                    Double amountQ = Double.parseDouble(resultSet.getString("AMOUNT"));
+                    Double amountR = Double.parseDouble(transactionVoucherRequestDTO.getAmount());
+                    if(resultSet.getString("INSTRUMENT_NO").equals(transactionVoucherRequestDTO.getInsNo()) &&
+                        amountQ == (amountR * -1) &&
+                        resultSet.getString("CUSTOMER_NO").equals(transactionVoucherRequestDTO.getCusNo()) &&
+                        resultSet.getString("BRANCH_CODE").equals(transactionVoucherRequestDTO.getCusBranchCode()))
+                        {
+                            logger.info("inside if");
+                            return true;
+                        }
+                }
+            }
+            return false;
+        } 
+        catch (Exception e) 
+        {
+
+            logger.error("Unexpected error while getting GL title", e);
+            throw new TransactionPostingException("Unexpected error occurred while Fetching GL title", e);          
+        }
+    }
     
 }
