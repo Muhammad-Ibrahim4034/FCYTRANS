@@ -1,13 +1,18 @@
 
 package org.acme.services;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 
 import org.acme.database.Datasources;
 import org.acme.dto.UpdateTransactionRequestDTO;
 import org.acme.dto.UpdateTransactionResponseDTO;
 import org.acme.exceptions.TransactionPostingException;
+import org.acme.querystore.select.SelectTransactionQuery;
+import org.acme.querystore.update.UpdateTransactionQuery;
+import org.acme.querystore.update.UpdateAccountQuery;
 import org.jboss.logging.Logger;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -22,6 +27,15 @@ public class UpdateTransactionService {
 
     @Inject
     Logger logger;
+
+    @Inject
+    SelectTransactionQuery selectTransactionQuery;
+
+    @Inject
+    UpdateTransactionQuery updateTransactionQuery;
+
+    @Inject
+    UpdateAccountQuery updateAccountQuery;
 
     @Transactional(rollbackOn = Exception.class)
     public UpdateTransactionResponseDTO updateTransaction(
@@ -53,46 +67,15 @@ public class UpdateTransactionService {
             throw new TransactionPostingException("BRANCH_CODE is required");
         }
 
-        // 5. Update queries
-
-        // Query 1: Matching branch code
-        String query = """
-                UPDATE TRANSACTIONS
-                SET TRAN_NO = TRAN_NO_SEQUENCE.NEXTVAL,
-                    STATUS_CODE = 'A40',
-                    AUTH_ID = ?,
-                    AUTH_DATE = SYSDATE
-                WHERE FTR_ID = ?
-                  AND BRANCH_CODE = ?
-                """;
-
-        // Query 2: Different branch code
-        String query2 = """
-                UPDATE TRANSACTIONS
-                SET TRAN_NO = Tran_No_Sequence_1.NEXTVAL,
-                    STATUS_CODE = 'A40',
-                    AUTH_ID = ?,
-                    AUTH_DATE = SYSDATE
-                WHERE FTR_ID = ?
-                  AND BRANCH_CODE != ?
-                """;
-
         try (Connection connection = datasource.getConnection()) {
 
             int updatedRecords = 0;
+            int updatedAccounts = 0;
 
-            // 6. Execute first query
-            try (PreparedStatement ps = connection.prepareStatement(query)) {
-
-                ps.setString(1, userId.trim());
-                ps.setString(2, ftrId.trim());
-                ps.setString(3, branchCode.trim());
-
-                updatedRecords += ps.executeUpdate();
-            }
-
-            // 7. Execute second query
-            try (PreparedStatement ps = connection.prepareStatement(query2)) {
+            // 5. Update transactions with matching branch code
+            try (PreparedStatement ps =
+                    connection.prepareStatement(
+                            updateTransactionQuery.updateMatchingBranch)) {
 
                 ps.setString(1, userId.trim());
                 ps.setString(2, ftrId.trim());
@@ -101,17 +84,98 @@ public class UpdateTransactionService {
                 updatedRecords += ps.executeUpdate();
             }
 
-            // 8. Check updated records
+            // 6. Update transactions with different branch code
+            try (PreparedStatement ps =
+                    connection.prepareStatement(
+                            updateTransactionQuery.updateDifferentBranch)) {
+
+                ps.setString(1, userId.trim());
+                ps.setString(2, ftrId.trim());
+                ps.setString(3, branchCode.trim());
+
+                updatedRecords += ps.executeUpdate();
+            }
+
+            // 7. Check updated records
             if (updatedRecords == 0) {
                 throw new TransactionPostingException(
-                        "No transaction found for FTR_ID: " + ftrId);
+                        "No transaction found for FTR_ID: " + ftrId
+                );
             }
 
+            // 8. Select customer transaction details
+            try (PreparedStatement selectPS =
+                    connection.prepareStatement(
+                            selectTransactionQuery.selectCustomerTransaction)) {
+
+                selectPS.setString(1, ftrId.trim());
+
+                try (ResultSet rs = selectPS.executeQuery()) {
+
+                    // 9. Update corresponding account balances
+                    try (PreparedStatement accountPS =
+                            connection.prepareStatement(
+                                    updateAccountQuery.updateAccountBalance)) {
+
+                        while (rs.next()) {
+
+                            BigDecimal amount =
+                                    rs.getBigDecimal("AMOUNT");
+
+                            // Throw exception if amount is NULL
+                            if (amount == null) {
+                                throw new TransactionPostingException(
+                                        "AMOUNT is NULL for FTR_ID: " + ftrId
+                                );
+                            }
+
+                            String transactionBranchCode =
+                                    rs.getString("BRANCH_CODE");
+
+                            String accountTypeId =
+                                    rs.getString("ACCOUNT_TYPE_ID");
+
+                            String customerNo =
+                                    rs.getString("CUSTOMER_NO");
+
+                            String runNo =
+                                    rs.getString("RUN_NO");
+
+                            String checkDigit =
+                                    rs.getString("CHECK_DIGIT");
+
+                            accountPS.setBigDecimal(1, amount);
+                            accountPS.setString(2, transactionBranchCode);
+                            accountPS.setString(3, accountTypeId);
+                            accountPS.setString(4, customerNo);
+                            accountPS.setString(5, runNo);
+                            accountPS.setString(6, checkDigit);
+
+                            int accountRowsUpdated =
+                                    accountPS.executeUpdate();
+
+                            // Ensure matching account exists
+                            if (accountRowsUpdated == 0) {
+                                throw new TransactionPostingException(
+                                        "Account not found for customer: "
+                                        + customerNo
+                                );
+                            }
+
+                            updatedAccounts += accountRowsUpdated;
+                        }
+                    }
+                }
+            }
+
+            // 10. Log successful updates
             logger.info(
                     "Transaction updated successfully. FTR_ID: "
                     + ftrId
-                    + ", Total records updated: "
+                    + ", Transactions updated: "
                     + updatedRecords
+                    + ", Accounts updated: "
+                    + updatedAccounts
             );
 
             return new UpdateTransactionResponseDTO(
@@ -125,10 +189,13 @@ public class UpdateTransactionService {
 
         } catch (Exception e) {
 
-            logger.error("Unexpected error while updating transaction", e);
+            logger.error(
+                    "Unexpected error while updating transaction", e
+            );
 
             throw new TransactionPostingException(
-                    "Unexpected error occurred while updating transaction", e
+                    "Unexpected error occurred while updating transaction",
+                    e
             );
         }
     }

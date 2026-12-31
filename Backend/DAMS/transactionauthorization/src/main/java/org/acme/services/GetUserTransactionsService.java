@@ -10,6 +10,7 @@ import org.acme.database.Datasources;
 import org.acme.dto.GetUserTransactionsRequestDTO;
 import org.acme.dto.GetUserTransactionsResponseDTO;
 import org.acme.exceptions.TransactionPostingException;
+import org.acme.querystore.select.SelectTransactionQuery;
 import org.jboss.logging.Logger;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -21,6 +22,9 @@ public class GetUserTransactionsService
 {
     @Inject 
     Datasources datasource;
+
+    @Inject
+    SelectTransactionQuery selectTransactionQuery;
 
     @Inject 
     Logger logger;
@@ -51,13 +55,10 @@ public class GetUserTransactionsService
     
     public List<String> getTransactions(GetUserTransactionsRequestDTO getUserTransactionsRequestDTO, Connection connection)
     {
-        String query = """
-                SELECT UNIQUE(FTR_ID) AS FTR_ID, VOUCHER_YEAR FROM TRANSACTIONS
-                WHERE POSTER_ID = ? AND AUTH_ID IS NULL AND AUTH_DATE IS NULL AND TRAN_NO = '-';""";
 
         List<String> refNos = new ArrayList<>();
 
-        try(PreparedStatement preparedStatement = connection.prepareStatement(query))
+        try(PreparedStatement preparedStatement = connection.prepareStatement(selectTransactionQuery.getTransactionsQuery))
         {
             preparedStatement.setString(1, getUserTransactionsRequestDTO.getPosterID());
 

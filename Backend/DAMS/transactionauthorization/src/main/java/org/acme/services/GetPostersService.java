@@ -10,6 +10,7 @@ import org.acme.database.Datasources;
 import org.acme.dto.GetPostersRequestDTO;
 import org.acme.dto.GetPostersResponseDTO;
 import org.acme.exceptions.TransactionPostingException;
+import org.acme.querystore.select.SelectTransactionQuery;
 import org.jboss.logging.Logger;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -20,6 +21,9 @@ public class GetPostersService
 {
     @Inject 
     Datasources datasource;
+
+    @Inject
+    SelectTransactionQuery selectTransactionQuery;
 
     @Inject 
     Logger logger;
@@ -44,12 +48,10 @@ public class GetPostersService
 
     public List<String> getPosters(GetPostersRequestDTO getPostersRequestDTO, Connection connection)
     {
-        String query = """
-                SELECT UNIQUE(POSTER_ID) AS POSTER_ID FROM TRANSACTIONS
-                WHERE GL_IDEN = 'A' AND BRANCH_CODE = ?;""";
+        
         List<String> users = new ArrayList<>();
         logger.info("Branch Code: " + getPostersRequestDTO.getLoggedInBranchCD());
-        try(PreparedStatement preparedStatement = connection.prepareStatement(query))
+        try(PreparedStatement preparedStatement = connection.prepareStatement(selectTransactionQuery.getPostersQuery))
         {
             preparedStatement.setString(1, getPostersRequestDTO.getLoggedInBranchCD());
 

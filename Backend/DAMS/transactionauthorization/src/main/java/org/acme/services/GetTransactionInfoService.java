@@ -9,6 +9,8 @@ import org.acme.database.Datasources;
 import org.acme.dto.GetTransactionInfoRequestDTO;
 import org.acme.dto.GetTransactionInfoResponseDTO;
 import org.acme.exceptions.TransactionPostingException;
+import org.acme.querystore.select.SelectTransactionQuery;
+import org.acme.querystore.select.SelectUserPermissionQuery;
 import org.jboss.logging.Logger;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -22,6 +24,12 @@ public class GetTransactionInfoService {
 
     @Inject
     Logger logger;
+
+    @Inject
+    SelectTransactionQuery selectTransactionQuery;
+
+    @Inject 
+    SelectUserPermissionQuery selectUserPermissionQuery;
 
     public GetTransactionInfoResponseDTO getTransactionInfo(
             GetTransactionInfoRequestDTO request) {
@@ -55,17 +63,13 @@ public class GetTransactionInfoService {
         try (Connection connection = datasource.getConnection()) {
 
             // 2. Check user permission
-            String permissionQuery = """
-                    SELECT RIGHT_ID
-                    FROM USER_PERMISSION_MAPPING
-                    WHERE USER_ID = ?
-                    """;
 
             boolean hasPSTPermission = false;
             boolean hasAUTHPermission = false;
 
             try (PreparedStatement ps =
-                         connection.prepareStatement(permissionQuery)) {
+                    connection.prepareStatement(
+                            selectUserPermissionQuery.selectUserPermissions)) {
 
                 ps.setString(1, userId);
 
@@ -92,71 +96,58 @@ public class GetTransactionInfoService {
             }
 
             // 3. Fetch transactions
-            String transactionQuery = """
-                    SELECT T.REF_NO,
-                        T.VOUCHER_NO,
-                        T.VOUCHER_YEAR,
-                        T.FTR_ID,
-                        T.GL_IDEN,
-                        T.BRANCH_CODE,
-                        B.BRANCH_NAME,
-                        T.INSTRUMENT_NO,
-                        T.TRAN_NO
-                    FROM TRANSACTIONS T
-                    INNER JOIN BRANCH B
-                        ON T.BRANCH_CODE = B.BRANCH_CODE
-                    WHERE T.FTR_ID = ?
-                    """;
 
             String customerRefNo = null;
             String customerVoucherNo = null;
             String customerVoucherYear = null;
             String customerInstrumentNo = null;
             String customerTransactionNo = null;
-            String customerBranchcode=null;
-            String customerBranchName=null;
+            String customerBranchcode = null;
+            String customerBranchName = null;
 
             String currentRefNo = null;
             String currentVoucherNo = null;
             String currentVoucherYear = null;
             String currentTransactionNo = null;
-            String currentBranchcode=null;
-            String currentBranchName=null;
+            String currentBranchcode = null;
+            String currentBranchName = null;
 
             boolean customerFound = false;
             boolean currentFound = false;
 
             try (PreparedStatement ps =
-                         connection.prepareStatement(transactionQuery)) {
+                    connection.prepareStatement(
+                            selectTransactionQuery.selectTransactionInfo)) {
 
                 ps.setString(1, ftrId);
 
                 try (ResultSet rs = ps.executeQuery()) {
 
-                    while (rs.next()) 
-                    {
-                        System.out.println(rs+"rohit");
+                    while (rs.next()) {
 
                         String refNo = rs.getString("REF_NO");
                         String voucherNo = rs.getString("VOUCHER_NO");
                         String voucherYear = rs.getString("VOUCHER_YEAR");
                         String instrumentNo = rs.getString("INSTRUMENT_NO");
                         String tranNo = rs.getString("TRAN_NO");
-                        String branchName=rs.getNString("BRANCH_NAME");
-                        String branchCode1=rs.getNString("BRANCH_CODE");
-                        System.out.println(branchName+"hh"+branchCode1);
+
+                        String branchName = rs.getString("BRANCH_NAME");
+                        String branchCode1 = rs.getString("BRANCH_CODE");
 
                         String glIden = rs.getString("GL_IDEN");
+
                         String transactionBranch =
                                 rs.getString("BRANCH_CODE");
 
                         // 4. Customer transaction
                         // GL_IDEN = M
                         // BRANCH_CODE != loggedInBranchCD
-//"M".equalsIgnoreCase(glIden) && transactionBranch != null && !branchCode.equals(transactionBranch.trim())
-                        if ("M".equalsIgnoreCase(glIden) && transactionBranch != null && !branchCode.equals(transactionBranch.trim())) 
-                        {
-                        System.out.println(branchName+"  "+branchCode1);
+
+                        if ("M".equalsIgnoreCase(glIden)
+                                && transactionBranch != null
+                                && !branchCode.equals(
+                                        transactionBranch.trim())) {
+
                             if (customerFound) {
                                 throw new TransactionPostingException(
                                         "Multiple customer transactions found");
@@ -167,13 +158,12 @@ public class GetTransactionInfoService {
                             customerVoucherYear = voucherYear;
                             customerInstrumentNo = instrumentNo;
                             customerTransactionNo = tranNo;
-                            customerBranchcode=branchCode1;
-                            customerBranchName=branchName;
-                        System.out.println(customerBranchcode+"  "+customerBranchName);
+
+                            customerBranchcode = branchCode1;
+                            customerBranchName = branchName;
 
                             customerFound = true;
                         }
-                        System.out.println(customerBranchcode+"  "+customerBranchName);
 
                         // 5. Current branch transaction
                         // GL_IDEN = A
@@ -193,18 +183,18 @@ public class GetTransactionInfoService {
                             currentVoucherNo = voucherNo;
                             currentVoucherYear = voucherYear;
                             currentTransactionNo = tranNo;
-                            currentBranchcode=branchCode1;
-                            currentBranchName=branchName;
+
+                            currentBranchcode = branchCode1;
+                            currentBranchName = branchName;
 
                             currentFound = true;
                         }
                     }
-                                            System.out.println(customerBranchcode+"  "+customerBranchName);
-
                 }
             }
 
             // 6. Validate transactions
+
             if (!customerFound) {
                 throw new TransactionPostingException(
                         "Customer transaction not found");
@@ -223,7 +213,6 @@ public class GetTransactionInfoService {
 
             // PST USER
             if (hasPSTPermission && !hasAUTHPermission) {
-                        System.out.println(customerBranchcode+"  "+customerBranchName);
 
                 return new GetTransactionInfoResponseDTO(
 
@@ -235,14 +224,12 @@ public class GetTransactionInfoService {
                         customerBranchcode,
                         customerBranchName,
 
-
                         currentRefNo,
                         currentVoucherNo,
                         currentVoucherYear,
                         null,
                         currentBranchcode,
                         currentBranchName
-
                 );
             }
 
@@ -251,19 +238,17 @@ public class GetTransactionInfoService {
 
                 return new GetTransactionInfoResponseDTO(
 
-                        null, // customerRefNo
+                        null,
                         customerVoucherNo,
                         customerVoucherYear,
                         customerInstrumentNo,
-
                         customerTransactionNo,
                         customerBranchcode,
                         customerBranchName,
 
-                        null, // currentRefNo
+                        null,
                         currentVoucherNo,
                         currentVoucherYear,
-
                         currentTransactionNo,
                         currentBranchcode,
                         currentBranchName

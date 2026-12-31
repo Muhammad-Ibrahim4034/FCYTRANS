@@ -8,6 +8,8 @@ import org.acme.database.Datasources;
 import org.acme.dto.GetAuthExceptionRequestDTO;
 import org.acme.dto.GetAuthExceptionResponseDTO;
 import org.acme.exceptions.TransactionPostingException;
+import org.acme.querystore.select.SelectTransactionExceptionQuery;
+
 import org.jboss.logging.Logger;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,6 +20,9 @@ public class GetAuthExceptionsService
 {
     @Inject 
     Datasources datasources;
+
+    @Inject 
+    SelectTransactionExceptionQuery selectTransactionExceptionQuery;
     
     @Inject 
     Logger logger;
@@ -42,10 +47,8 @@ public class GetAuthExceptionsService
 
     public String getException(GetAuthExceptionRequestDTO getAuthExceptionRequestDTO, Connection connection)
     {
-        String query = """
-                SELECT E_ID, EXCEPTION_MESSAGE  FROM TRANSACTION_EXCEPTION te WHERE TRANSACTION_REF_NO = ?;""";
 
-        try(PreparedStatement preparedStatement = connection.prepareStatement(query))
+        try(PreparedStatement preparedStatement = connection.prepareStatement(selectTransactionExceptionQuery.getAuthExceptionsQuery))
         {
             preparedStatement.setString(1, getAuthExceptionRequestDTO.getFtr_id());
 
