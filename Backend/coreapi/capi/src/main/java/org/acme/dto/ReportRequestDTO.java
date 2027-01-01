@@ -6,6 +6,7 @@ public class ReportRequestDTO {
     private String loggedInBranchCD;
     private String dateFrom;
     private String dateTo;
+    private String format;
 
     public ReportRequestDTO() {
     }
@@ -54,11 +55,25 @@ public class ReportRequestDTO {
 
 
 
-    public ReportRequestDTO(String loggedInUserID, String loggedInBranchCD, String dateFrom, String dateTo) {
+    public String getFormat() {
+        return format;
+    }
+
+
+
+    public void setFormat(String format) {
+        this.format = format;
+    }
+
+
+
+    public ReportRequestDTO(String loggedInUserID, String loggedInBranchCD, String dateFrom, String dateTo,
+            String format) {
         this.loggedInUserID = loggedInUserID;
         this.loggedInBranchCD = loggedInBranchCD;
         this.dateFrom = dateFrom;
         this.dateTo = dateTo;
+        this.format = format;
     }
 
 
@@ -66,8 +81,11 @@ public class ReportRequestDTO {
     @Override
     public String toString() {
         return "ReportRequestDTO [loggedInUserID=" + loggedInUserID + ", loggedInBranchCD=" + loggedInBranchCD
-                + ", dateFrom=" + dateFrom + ", dateTo=" + dateTo + "]";
+                + ", dateFrom=" + dateFrom + ", dateTo=" + dateTo + ", format=" + format + "]";
     }
+
+
+
 
     
 }

@@ -10,12 +10,15 @@ import org.acme.dto.TransactionPostingRequestDTO;
 import org.acme.dto.UpdateTransactionRequestDTO;
 import org.acme.webclient.TransactionAuthClient;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+
 
 @RequestScoped 
 public class TransactionAuthService 
@@ -23,6 +26,9 @@ public class TransactionAuthService
     @Inject 
     @RestClient 
     TransactionAuthClient transactionAuthClient;
+
+    @Inject 
+    Logger logger;
 
     public Response GetTransaction(GetUserTransactionsRequestDTO getUserTransactionsRequestDTO) 
     {
@@ -134,25 +140,93 @@ public class TransactionAuthService
         }
     }
 
-    public Response GetReport(ReportRequestDTO reportRequestDTO) 
-    {
-        try (Response downstreamResponse = transactionAuthClient.GetReportResponse(reportRequestDTO)) 
-        {
+    public Response GetReport(ReportRequestDTO reportRequestDTO) {
 
-            String responseBody = downstreamResponse.readEntity(String.class);
+    Response downstreamResponse = null;
 
-            ObjectMapper objectMapper = new ObjectMapper();
+    try {
 
-            ApiResponse apiResponse = objectMapper.readValue(responseBody,ApiResponse.class);
+        downstreamResponse = transactionAuthClient.GetReportResponse(reportRequestDTO);
 
-            return Response.status(downstreamResponse.getStatus())
-                    .entity(apiResponse)
-                    .build();
+        int status = downstreamResponse.getStatus();
 
-        } 
-        catch (Exception e) 
-        {
-            throw new RuntimeException("Failed to process get report response", e);
+        String contentType =
+                downstreamResponse.getHeaderString("Content-Type");
+
+        // SUCCESS: Return raw Excel/PDF bytes
+        if (status >= 200 && status < 300) {
+
+            byte[] fileBytes =
+                    downstreamResponse.readEntity(byte[].class);
+
+            String contentDisposition =
+                    downstreamResponse.getHeaderString(
+                            "Content-Disposition");
+
+            Response.ResponseBuilder responseBuilder =
+                    Response.status(status)
+                            .entity(fileBytes)
+                            .type(contentType != null
+                                    ? contentType
+                                    : "application/octet-stream");
+
+            if (contentDisposition != null) {
+                responseBuilder.header(
+                        "Content-Disposition",
+                        contentDisposition);
+            }
+
+            return responseBuilder.build();
+        }
+
+        // ERROR: Read JSON response
+        String responseBody =
+                downstreamResponse.readEntity(String.class);
+
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        ApiResponse apiResponse;
+
+        try {
+            apiResponse = objectMapper.readValue(
+                    responseBody,
+                    ApiResponse.class);
+
+        } catch (Exception jsonException) {
+
+            logger.error(
+                    "Unable to parse downstream report error: "
+                            + responseBody,
+                    jsonException);
+
+            apiResponse = new ApiResponse(
+                    null,
+                    "Report service returned an invalid error response",
+                    false);
+        }
+
+        return Response.status(status)
+                .type(MediaType.APPLICATION_JSON)
+                .entity(apiResponse)
+                .build();
+
+    } catch (Exception e) {
+
+        logger.error("Failed to process get report response", e);
+
+        return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                .type(MediaType.APPLICATION_JSON)
+                .entity(new ApiResponse(
+                        null,
+                        "Failed to process report response",
+                        false))
+                .build();
+
+    } finally {
+
+        if (downstreamResponse != null) {
+            downstreamResponse.close();
         }
     }
+}
 }

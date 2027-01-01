@@ -14,7 +14,7 @@ import org.acme.dto.loginResponseDTO;
 import org.acme.dto.logoutRequestDTO;
 import org.acme.webclient.LoginClient;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
-import org.jboss.resteasy.reactive.RestResponse;
+import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.RequestScoped;
@@ -28,18 +28,73 @@ public class LoginService
     @Inject
     @RestClient
     LoginClient loginClient;
+
+    @Inject 
+    Logger logger;
     
 
-    public ApiResponse login(loginRequestDTO loginRequestDTO, String token) 
+    public Response login(loginRequestDTO loginRequestDTO, String token) 
     {
-        ApiResponse response = loginClient.fetchLoginResponse(loginRequestDTO);
-        ObjectMapper objectMapper = new ObjectMapper();
-        loginResponseDTO loginResponseDTO = objectMapper.convertValue(response.getData(), loginResponseDTO.class);
-        loginResponseDTO.setToken(token);
-        return new ApiResponse(loginResponseDTO, loginResponseDTO.getMessage(), true);
 
+        try {
+
+            ApiResponse response = loginClient.fetchLoginResponse(loginRequestDTO);
+
+            if (response == null) {
+                return Response.status(502)
+                        .entity(new ApiResponse(null, "Login service unavailable", false))
+                        .build();
+            }
+
+            logger.info("Login response data: " + response.getData());
+            logger.info("Login response success: " + response.isSuccess());
+            logger.info("Login response message: " + response.getMessage());
+
+            // Authentication failed
+            if (!response.isSuccess() || response.getData() == null) {
+
+                return Response.status(401)
+                        .entity(new ApiResponse(
+                                null,
+                                response.getMessage(),
+                                false
+                        ))
+                        .build();
+            }
+
+            // Authentication successful
+            ObjectMapper objectMapper = new ObjectMapper();
+
+            loginResponseDTO loginResponseDTO =
+                    objectMapper.convertValue(
+                            response.getData(),
+                            loginResponseDTO.class
+                    );
+
+            loginResponseDTO.setToken(token);
+
+            ApiResponse apiResponse = new ApiResponse(
+                    loginResponseDTO,
+                    response.getMessage(),
+                    true
+            );
+
+            return Response.ok(apiResponse).build();
+
+        } catch (Exception e) {
+
+            logger.error("Failed to process login response", e);
+
+            return Response.status(500)
+                    .entity(new ApiResponse(
+                            null,
+                            "Something went wrong while processing login",
+                            false
+                    ))
+                    .build();
+        }
     }
-
+    
     public Response BatchOpen(BatchRequestDTO batchRequestDTO) 
     {
         try (Response downstreamResponse = loginClient.fetchBatchOpenResponse(batchRequestDTO)) 

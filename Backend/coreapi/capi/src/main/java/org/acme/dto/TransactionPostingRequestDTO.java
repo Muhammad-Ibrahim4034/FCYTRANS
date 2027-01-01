@@ -1,5 +1,6 @@
 package org.acme.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 public class TransactionPostingRequestDTO 
 {
     String amount;
@@ -11,8 +12,10 @@ public class TransactionPostingRequestDTO
     String userID;
     String purpose;
     String remarks;
-    String ID_type;
-    String ID_No;
+    @JsonProperty("ID_type")
+    String idType;
+    @JsonProperty("ID_No")
+    String idNo;
     String customer_name;
     String localEQ;
     String exg_rate;
@@ -20,6 +23,8 @@ public class TransactionPostingRequestDTO
     String otherpurpose;
 
     
+    public TransactionPostingRequestDTO() {
+}
     public String getOtherpurpose() {
         return otherpurpose;
     }
@@ -92,17 +97,24 @@ public class TransactionPostingRequestDTO
     public void setRemarks(String remarks) {
         this.remarks = remarks;
     }
-    public String getID_type() {
-        return ID_type;
+    @JsonProperty("ID_type")
+    public String getIdType() {
+        return idType;
     }
-    public void setID_type(String iD_type) {
-        this.ID_type = iD_type;
+
+    @JsonProperty("ID_type")
+    public void setIdType(String idType) {
+        this.idType = idType;
     }
-    public String getID_No() {
-        return ID_No;
+
+    @JsonProperty("ID_No")
+    public String getIdNo() {
+        return idNo;
     }
-    public void setID_No(String iD_No) {
-        this.ID_No = iD_No;
+
+    @JsonProperty("ID_No")
+    public void setIdNo(String idNo) {
+        this.idNo = idNo;
     }
     public String getCustomer_name() {
         return customer_name;
@@ -128,8 +140,8 @@ public class TransactionPostingRequestDTO
         this.userID = userID;
         this.purpose = purpose;
         this.remarks = remarks;
-        this.ID_type = iD_type;
-        this.ID_No = iD_No;
+        this.idType = iD_type;
+        this.idNo = iD_No;
         this.customer_name = customer_name;
         this.localEQ = localEQ;
         this.exg_rate = exg_rate;
@@ -140,7 +152,7 @@ public class TransactionPostingRequestDTO
     public String toString() {
         return "TransactionPostingRequestDTO [amount=" + amount + ", insNo=" + insNo + ", insDate=" + insDate
                 + ", accNo=" + accNo + ", cc=" + cc + ", batchID=" + batchID + ", userID=" + userID + ", purpose="
-                + purpose + ", remarks=" + remarks + ", ID_type=" + ID_type + ", ID_No=" + ID_No + ", customer_name="
+                + purpose + ", remarks=" + remarks + ", ID_type=" + this.idType + ", ID_No=" + this.idNo + ", customer_name="
                 + customer_name + ", localEQ=" + localEQ + ", exg_rate=" + exg_rate + ", branchCD=" + branchCD
                 + ", otherpurpose=" + otherpurpose + "]";
     }

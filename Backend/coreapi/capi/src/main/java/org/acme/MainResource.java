@@ -64,7 +64,7 @@ public class MainResource
 
     @POST 
     @Path("/Login")
-    public ApiResponse getLogin(@Valid loginRequestDTO loginRequestDTO)
+    public Response getLogin(@Valid loginRequestDTO loginRequestDTO)
     {
         String token = jwtService.generateToken(loginRequestDTO.getUserID(), loginRequestDTO.getBranchID());
 
