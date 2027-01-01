@@ -42,7 +42,7 @@ public class LogoutService {
             // 1. VALIDATE REQUEST
             // =========================================
 
-            if (RequestUtils.isNull(request)) {
+            if (request.getLoggedInBranchCD() == null || request.getLoggedInUserID() == null) {
 
                 return new ApiResponse(
                         null,
@@ -73,17 +73,17 @@ public class LogoutService {
                     request.getBatchID()
             );
 
-            String validationError =
-                    RequestUtils.getMissingField(requiredFields);
+            // String validationError =
+            //         RequestUtils.getMissingField(requiredFields);
 
-            if (validationError != null) {
+            // if (validationError != null) {
 
-                return new ApiResponse(
-                        null,
-                        validationError,
-                        false
-                );
-            }
+            //     return new ApiResponse(
+            //             null,
+            //             validationError,
+            //             false
+            //     );
+            // }
 
 
             // =========================================
@@ -124,30 +124,33 @@ public class LogoutService {
                 // =========================================
                 // 4. UPDATE BATCH STATUS IF OPEN
                 // =========================================
-
-                Map<String, String> batchQueryMap =
+                if(request.getBatchID() != null && !request.getBatchID().trim().isEmpty())
+                {
+                    Map<String, String> batchQueryMap =
                         logoutQuery.updateBatchStatus();
 
-                String batchQuery = batchQueryMap.get("queryString");
+                    String batchQuery = batchQueryMap.get("queryString");
 
-                try (PreparedStatement preparedStatement =
-                        connection.prepareStatement(batchQuery)) {
+                    try (PreparedStatement preparedStatement =
+                            connection.prepareStatement(batchQuery)) {
 
-                    preparedStatement.setString(1, request.getLoggedInUserID());
-                    preparedStatement.setString(2, request.getBatchID());
-                    preparedStatement.setString(3, request.getLoggedInBranchCD());
+                        preparedStatement.setString(1, request.getLoggedInUserID());
+                        preparedStatement.setString(2, request.getBatchID());
+                        preparedStatement.setString(3, request.getLoggedInBranchCD());
 
-                    int batchRowsUpdated = preparedStatement.executeUpdate();
+                        int batchRowsUpdated = preparedStatement.executeUpdate();
 
-                    if (batchRowsUpdated > 0) {
+                        if (batchRowsUpdated > 0) {
 
-                        logger.info("Batch status changed from OPEN to PENDING");
+                            logger.info("Batch status changed from OPEN to PENDING");
 
-                    } else {
+                        } else {
 
-                        logger.info("No OPEN batch found. Batch status remains unchanged.");
+                            logger.info("No OPEN batch found. Batch status remains unchanged.");
+                        }
                     }
                 }
+                
             }
 
 

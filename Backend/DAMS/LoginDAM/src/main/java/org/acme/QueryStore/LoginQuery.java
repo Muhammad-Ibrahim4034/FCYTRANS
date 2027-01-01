@@ -18,7 +18,7 @@ public class LoginQuery {
     public Map<String,String> getLoginDetails(loginRequestDTO loginRequestDTO){
         Map<String,String> queryMapObj=new HashMap<>();
         String query = """
-                SELECT u.USER_ID AS USER_ID, u.BRANCH_CODE AS BRANCH_CODE, b.BRANCH_AD AS BRANCH_AD, m.MODULE_NAME AS MODULE_NAME, 
+                SELECT u.USER_ID AS USER_ID, b.BRANCH_NAME AS BRANCH_NAME, u.BRANCH_CODE AS BRANCH_CODE, b.BRANCH_AD AS BRANCH_AD, m.MODULE_NAME AS MODULE_NAME, 
                 pg.GROUP_NAME AS GROUP_NAME, r.RIGHT_NAME AS RIGHT_NAME, u.INVALID_ATTEMPTS AS INVALID_ATTEMPTS,
                 u.LAST_LOGGED_IN AS LAST_LOGGED_IN FROM USERS u
                 INNER JOIN USER_PERMISSION_MAPPING upm ON upm.USER_ID = u.USER_ID

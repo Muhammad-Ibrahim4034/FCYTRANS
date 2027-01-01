@@ -123,14 +123,16 @@ public class MainResource
         try
         {
             BatchResponseDTO batch = mainService.OpenBatch(batchOpenRequestDTO);
-            if (!"Batch Opened successfully".equals(batch.getMessage())) {
+            if ("Batch Opened successfully".equals(batch.getMessage()) || "Batch Re Opened successfully".equals(batch.getMessage()))
+            {
+                return Response.ok(new ApiResponse(batch.getBatchID(), batch.getMessage(), true)).build();
+
+            }
+            else 
+            {
                 return Response.status(Response.Status.CONFLICT)
                 .entity(new ApiResponse(null, batch.getMessage(), false))
                 .build();
-            }
-            else
-            {
-                return Response.ok(new ApiResponse(batch.getBatchID(), batch.getMessage(), true)).build();
             }
         }
         catch(Exception e)

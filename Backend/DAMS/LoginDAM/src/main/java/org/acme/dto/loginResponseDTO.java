@@ -13,6 +13,7 @@ public class loginResponseDTO
     String message;
     String token;
     Boolean ADStatus;
+    String branchName;
 
     public String getUserID() {
         return userID;
@@ -80,8 +81,15 @@ public class loginResponseDTO
     public void setADStatus(Boolean aDStatus) {
         ADStatus = aDStatus;
     }
+    public String getBranchName() {
+        return branchName;
+    }
+    public void setBranchName(String branchName) {
+        this.branchName = branchName;
+    }
     public loginResponseDTO(String userID, String branchCD, String branchDate, String module, String group,
-            String right, String invalidAttempts, String lastLogin, String message, String token, Boolean aDStatus) {
+            String right, String invalidAttempts, String lastLogin, String message, String token, Boolean aDStatus,
+            String branchName) {
         this.userID = userID;
         this.branchCD = branchCD;
         this.branchDate = branchDate;
@@ -92,14 +100,15 @@ public class loginResponseDTO
         this.lastLogin = lastLogin;
         this.message = message;
         this.token = token;
-        ADStatus = aDStatus;
+        this.ADStatus = aDStatus;
+        this.branchName = branchName;
     }
     @Override
     public String toString() {
         return "loginResponseDTO [userID=" + userID + ", branchCD=" + branchCD + ", branchDate=" + branchDate
                 + ", module=" + module + ", group=" + group + ", right=" + right + ", invalidAttempts="
                 + invalidAttempts + ", lastLogin=" + lastLogin + ", message=" + message + ", token=" + token
-                + ", ADStatus=" + ADStatus + "]";
+                + ", ADStatus=" + ADStatus + ", branchName=" + branchName + "]";
     }
     
 }

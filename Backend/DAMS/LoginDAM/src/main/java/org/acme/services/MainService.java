@@ -56,15 +56,25 @@ public class MainService {
                 logger.info("Inside pending");
                     if(CheckUser(batchOpenRequestDTO, connection))
                     {
-                                        logger.info("Inside check User");
+                        logger.info("Inside check User");
 
                         if(BatchOpenedORCLOSED("OPEN", "PENDING", "PENDING",batchOpenRequestDTO, connection))
                         {
                                             logger.info("Inside Batch closed");
 
                             return new BatchResponseDTO(GetBatchID(batchOpenRequestDTO, connection, "OPEN"), 
-                            "Batch Opened successfully");
+                            "Batch Re-Opened successfully");
                         }
+                        else
+                        {
+                            logger.info("invalid password");
+                            return new BatchResponseDTO(null, "Invalid Credentials");
+                        }
+                    }
+                    else
+                    {
+                        return new BatchResponseDTO(null, "Invalid Credentials");
+
                     }
             }
             else if (!UserExists(batchOpenRequestDTO, connection)) 
@@ -74,7 +84,7 @@ public class MainService {
                     //return new BatchResponseDTO(null, "User Does Not Exists");
             }
             else if(bID == null) 
-                {
+            {
                     Map<String, String> queryMapObj = null;
 
                     queryMapObj = batchQuery.InsertBatch(batchOpenRequestDTO);
@@ -123,7 +133,7 @@ public class MainService {
         {
             throw new BatchExceptions(e.getMessage());
         }
-        throw new BatchExceptions("Unexpected error occurred while opening batch");
+        //throw new BatchExceptions("Unexpected error occurred while opening batch");
         //return new BatchResponseDTO(null, "Unexpected error occurred while opening batch");
     }
 
@@ -248,6 +258,8 @@ public class MainService {
 
     public Boolean BatchOpenedORCLOSED(String setStatus, String s2, String s3,BatchRequestDTO batchOpenRequestDTO, Connection connection)
     {
+                    logger.info("Testing 1");
+
         try
         {
             Map<String, String> queryMapObj = null;
@@ -255,18 +267,25 @@ public class MainService {
             queryMapObj = batchQuery.UpdateStatus(batchOpenRequestDTO);
 
             String query = queryMapObj.get("queryString");
-            
+            logger.info("Testing 1");
+
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))
             {
+                logger.info("Testing 1");
                 preparedStatement.setString(1, setStatus);
                 preparedStatement.setString(2, batchOpenRequestDTO.getUserID());
                 preparedStatement.setString(3, s2);
                 preparedStatement.setString(4, s3);
                 int rowsUpdated = preparedStatement.executeUpdate();
-                if (rowsUpdated > 0) {
+                logger.info("Testing 2");
+
+                if (rowsUpdated > 0) 
+                {
                     return true;
                 }
+                logger.info("Testing 3");
             }
+            return false;
         }
         catch(Exception e)
         {
@@ -274,8 +293,6 @@ public class MainService {
             throw new RuntimeException(e);
 
         }
-        return false;
-
     }
 
 
@@ -289,16 +306,24 @@ public class MainService {
             queryMapObj = userQuery.CheckUser();
 
             String query = queryMapObj.get("queryString");
-
+            logger.info("inside user 1");
             try(PreparedStatement preparedStatement = connection.prepareStatement(query))
             {
+                            logger.info("inside user 2");
+
                 preparedStatement.setString(1, batchOpenRequestDTO.getUserID());
                 preparedStatement.setString(2, batchOpenRequestDTO.getPassword());
                 preparedStatement.setString(3, batchOpenRequestDTO.getBranchID());
                 try(ResultSet resultSet = preparedStatement.executeQuery())
                 {
+                                logger.info("inside user 3");
+
                     if (resultSet.next()) {
                         return true;
+                    }
+                    else
+                    {
+                        return false;
                     }
                 }
             }
@@ -310,7 +335,7 @@ public class MainService {
 
         }
         
-        return false;
+        //return false;
     }
 
     
