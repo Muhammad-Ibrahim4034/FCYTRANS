@@ -31,7 +31,10 @@ public class ReportService {
     @Inject
     Logger logger;
 
-    public List<ReportResponseDTO> getReport(
+    @Inject
+    ReportFileGenerator fileGenerator;  
+    
+    public List<ReportResponseDTO> getReportData(
             ReportRequestDTO request) {
 
         // 1. Validate request
@@ -142,6 +145,45 @@ public class ReportService {
                     "Unexpected error occurred while fetching report",
                     e
             );
+        }
+    }
+
+    public byte[] getReport(ReportRequestDTO request) 
+    {
+
+        List<ReportResponseDTO> reports = getReportData(request);
+
+        String format = request.getFormat();
+
+        if (format == null) {
+            throw new TransactionPostingException(
+                    "Report format is required");
+        }
+
+        switch (format.trim().toUpperCase()) {
+
+            case "EXCEL":
+                try {
+                    return fileGenerator.generateExcel(reports, request);
+                } catch (Exception e) {
+                    logger.error("Excel generation failed", e);
+                    throw new TransactionPostingException(
+                            "Unable to generate Excel report", e);
+                }
+
+
+            case "PDF":
+                try {
+                    return fileGenerator.generatePdf(reports, request);
+                } catch (Exception e) {
+                    logger.error("PDF generation failed", e);
+                    throw new TransactionPostingException(
+                            "Unable to generate PDF report", e);
+                }
+
+            default:
+                throw new TransactionPostingException(
+                        "Invalid report format. Use EXCEL or PDF");
         }
     }
 }

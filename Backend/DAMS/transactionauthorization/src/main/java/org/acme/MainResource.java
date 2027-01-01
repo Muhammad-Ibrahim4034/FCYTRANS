@@ -14,6 +14,7 @@ import org.acme.dto.ReportRequestDTO;
 import org.acme.dto.ReportResponseDTO;
 import org.acme.dto.UpdateTransactionRequestDTO;
 import org.acme.dto.UpdateTransactionResponseDTO;
+import org.acme.exceptions.TransactionPostingException;
 import org.acme.dto.GetPostersResponseDTO;
 import org.acme.dto.GetTransactionInfoRequestDTO;
 import org.acme.dto.GetTransactionInfoResponseDTO;
@@ -224,34 +225,49 @@ public class MainResource {
 
     @POST
     @Path("/report")
-    @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    // @Authenticated
-    public Response report(ReportRequestDTO request) {
+    public Response getReport(ReportRequestDTO request) 
+    {
 
         try {
 
-            List<ReportResponseDTO> response =
-                    reportService.getReport(request);
+            byte[] file = reportService.getReport(request);
 
-            return Response.ok(
-                    new ApiResponse(
-                            response,
-                            "Report fetched successfully",
-                            true
-                    )
-            ).build();
+            String format = request.getFormat().trim().toUpperCase();
 
-        } catch (Exception e) {
+            String contentType;
+            String fileName;
 
-            // logger.error("Error fetching report", e);
+            if ("EXCEL".equals(format)) {
 
-            return Response.status(Response.Status.OK)
+                contentType =
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+                fileName = "TransactionReport.xlsx";
+
+            } else {
+
+                contentType = "application/pdf";
+
+                fileName = "TransactionReport.pdf";
+            }
+
+            return Response.ok(file)
+                    .type(contentType)
+                    .header(
+                            "Content-Disposition",
+                            "attachment; filename=\"" + fileName + "\"")
+                    .header("Content-Length", file.length)
+                    .build();
+
+        } catch (TransactionPostingException e) {
+
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .type(MediaType.APPLICATION_JSON)
                     .entity(new ApiResponse(
                             null,
                             e.getMessage(),
-                            false
-                    ))
+                            false))
                     .build();
         }
     }
