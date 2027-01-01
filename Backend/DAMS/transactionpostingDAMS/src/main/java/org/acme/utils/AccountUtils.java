@@ -36,7 +36,7 @@ public class AccountUtils
         return branchCD+accTypeID+cusNo+runNo+checkD;
     }
 
-    public Integer getAvailableBalance(String cc, Connection connection, SplitAccNo accNo)
+    public Double getAvailableBalance(String cc, Connection connection, SplitAccNo accNo)
     {
 
         Map<String, String> queryMapObj = null;
@@ -58,11 +58,11 @@ public class AccountUtils
             {
                 if (resultSet.next()) 
                 {
-                    return resultSet.getInt("AVAILABLE_BALANCE");
+                    return resultSet.getDouble("AVAILABLE_BALANCE");
                 }
                 else
                 {
-                    return -1;
+                    return null;
                 }
             }
         } 

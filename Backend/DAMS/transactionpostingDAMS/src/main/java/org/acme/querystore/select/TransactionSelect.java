@@ -83,4 +83,25 @@ public class TransactionSelect
 
         return queryMapObj;
     }
+
+    public Map<String, String> GetBranchLimit() 
+    {
+
+        Map<String, String> queryMapObj = new HashMap<>();
+        
+        String query = """
+                            SELECT SUM(LOCAL_EQUIVALENT) AS TODAY_TRANSACTION FROM TRANSACTIONS 
+                            WHERE BRANCH_CODE = ? AND ACCOUNT_TYPE_ID = ? AND CUSTOMER_NO = ?
+                            AND RUN_NO = ? AND CHECK_DIGIT = ? AND POST_DATE = ?
+                            AND CURRENCY_CODE = ?;""";
+
+        loggerObj.info("QUERY _____ " + query);
+
+        queryMapObj.put("queryString", query);
+
+        queryMapObj.put("errorMessage",
+                "TieUp 201: No Data Found Against Account Number");
+
+        return queryMapObj;
+    }
 }

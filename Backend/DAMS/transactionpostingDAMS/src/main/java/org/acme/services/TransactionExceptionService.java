@@ -3,6 +3,9 @@ package org.acme.services;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -15,6 +18,7 @@ import org.acme.dto.TransactionPostingResponseDTO;
 import org.acme.exceptions.TransactionPostingException;
 import org.acme.querystore.select.AccountTypeSelect;
 import org.acme.querystore.select.BranchSelect;
+import org.acme.querystore.select.TransactionSelect;
 import org.acme.querystore.select.UserSelect;
 import org.acme.utils.AccountUtils;
 import org.acme.utils.SplitAccNo;
@@ -45,6 +49,9 @@ public class TransactionExceptionService
     AccountTypeSelect accountTypeSelect;
 
     @Inject 
+    TransactionSelect transactionSelect;
+
+    @Inject 
     AccountUtils accountUtils;
     
     public TransactionExceptionResponseDTO getTransactionException(TransactionExceptionReqeustDTO transactionExceptionReqeustDTO)
@@ -56,63 +63,59 @@ public class TransactionExceptionService
 
             if(IsBranchAD(transactionExceptionReqeustDTO, connection))
             {
-                if(Double.parseDouble(transactionExceptionReqeustDTO.getAmount()) < 10000000)
+                if(AreFundsAvailable(transactionExceptionReqeustDTO, connection, accNo))
                 {
-                    if(IsBranchLimit(transactionExceptionReqeustDTO, connection).equals("Clear"))
+                    if(Double.parseDouble(transactionExceptionReqeustDTO.getLocalEQ()) < 10000000)
                     {
-                        if(IsPostingLimit(transactionExceptionReqeustDTO, connection))
+                        if(IsAccountLimit(transactionExceptionReqeustDTO, connection, accNo))
                         {
-                            if(IsAccountLimit(transactionExceptionReqeustDTO, connection, accNo))
-                            {
-                                if (AreFundsAvailable(transactionExceptionReqeustDTO, connection, accNo)) 
+                            String message = IsBranchLimit(transactionExceptionReqeustDTO, connection, accNo);
+                                if(message.equals("Clear"))
                                 {
-                                    String popupmessage = null;
-                                    if (Double.parseDouble(transactionExceptionReqeustDTO.getAmount()) > 3000000) 
+                                    if(IsPostingLimit(transactionExceptionReqeustDTO, connection))
+                                    {    
+                                        String popupmessage = null;
+                                        if (Double.parseDouble(transactionExceptionReqeustDTO.getLocalEQ()) >= 3000000) 
+                                        {
+                                            popupmessage = "Amount greater than or equal to 3 million";
+                                        }                                                             
+                                        return new TransactionExceptionResponseDTO("Transaction Successfull", 
+                                                                                        popupmessage, 
+                                                                                        "122", 
+                                                                                        "Inter Branch Transaction", 
+                                                                                        "Requires Authorization");            
+                                    }
+                                    else
                                     {
-                                        popupmessage = "Amount greater than 3 million";
-                                    }                                                             
-                                    return new TransactionExceptionResponseDTO("Transaction Successfull", 
-                                                                            popupmessage, 
-                                                                            "122", 
-                                                                            "Inter Branch Transaction", 
-                                                                            "Requires Authorization");           
-                                    
-                                    
+                                        //User posting limit violates
+                                        throw new TransactionPostingException("User Posting limit exceed");
+                                        //return new TransactionPostingResponseDTO("User Posting limit exceed", null);
+                                    }
                                 }
                                 else
                                 {
-                                    // insufficiant funds
-                                    throw new TransactionPostingException("Insufficiant Funds");
-                                    //return new TransactionPostingResponseDTO("Insufficiant Funds", null);
+                                    // branch limit violates
+                                    throw new TransactionPostingException(message);
+                                    //return new TransactionPostingResponseDTO("Branch debit limit exceed", null);
                                 }
-                            }
-                            else
-                            {
-                                //Account debit limit exceed
-                                throw new TransactionPostingException("Account debit limit exceed");
-                                //return new TransactionPostingResponseDTO("Account debit limit exceed", null);
-                            }
                         }
                         else
                         {
-                            //User posting limit violates
-                            throw new TransactionPostingException("User Posting limit exceed");
-                            //return new TransactionPostingResponseDTO("User Posting limit exceed", null);
+                            throw new TransactionPostingException("Account debit limit exceed");
                         }
                     }
                     else
                     {
-                        // branch limit violates
-                        throw new TransactionPostingException("Branch debit limit exceed");
-                        //return new TransactionPostingResponseDTO("Branch debit limit exceed", null);
+                        throw new TransactionPostingException("Transaction above 10 million");
                     }
+
+                    
                 }
                 else
                 {
-                    // transaction above 10 million
-                    throw new TransactionPostingException("Transaction above 10 million");
-                    //return new TransactionPostingResponseDTO("Transaction above 10 million", null);
+                    throw new TransactionPostingException("Insufficiant Funds");
                 }
+                
             }
             else
             {
@@ -215,7 +218,7 @@ public class TransactionExceptionService
             try(ResultSet resultSet = preparedStatement.executeQuery())
             {
                 if((resultSet.next()) && 
-                ((resultSet.getDouble("DR_ACCOUNT_LIMIT")) > Double.parseDouble(transactionExceptionReqeustDTO.getAmount())))
+                ((resultSet.getDouble("DR_ACCOUNT_LIMIT")) >= Double.parseDouble(transactionExceptionReqeustDTO.getLocalEQ())))
                 {
                     return true;
                 }
@@ -232,7 +235,7 @@ public class TransactionExceptionService
         }
     }
     
-    public String IsBranchLimit(TransactionExceptionReqeustDTO transactionExceptionReqeustDTO, Connection connection)
+    public String IsBranchLimit(TransactionExceptionReqeustDTO transactionExceptionReqeustDTO, Connection connection, SplitAccNo accNo)
     {
         Map<String, String> queryMapObj = null;
 
@@ -243,34 +246,59 @@ public class TransactionExceptionService
 
         try(PreparedStatement preparedStatement = connection.prepareStatement(query))
         {
-            preparedStatement.setString(1, transactionExceptionReqeustDTO.getBranchCD());
+            preparedStatement.setString(1, accNo.getBranchCode());
 
             try(ResultSet resultSet = preparedStatement.executeQuery())
             {
                 if(resultSet.next())
                 {
-                    Double branchDRLimit = resultSet.getDouble("BRANCH_LIMIT_DR");
-                    if(branchDRLimit > Double.parseDouble(transactionExceptionReqeustDTO.getAmount()))
+                    Map<String, String> queryMapObj2 = null;
+
+                    queryMapObj2 = transactionSelect.GetBranchLimit();
+
+                    String query2 = queryMapObj2.get("queryString");
+
+                    LocalDate today = LocalDate.now(ZoneId.of("Asia/Karachi"));
+
+                    LocalDateTime todayTimestamp = today.atStartOfDay();                    
+                    try(PreparedStatement preparedStatement2 = connection.prepareStatement(query2))
                     {
-                        //String query2 = "SELECT BRANCH_TRANSACTION_LIMIT_DR FROM BRANCH WHERE BRANCH_CODE = ?;";
+                        preparedStatement2.setString(1, accNo.getBranchCode());
+                        preparedStatement2.setString(2, accNo.getAccountType());
+                        preparedStatement2.setString(3, accNo.getCustomerNo());
+                        preparedStatement2.setString(4, accNo.getRunNo());
+                        preparedStatement2.setString(5, accNo.getCheckDigit());
+                        preparedStatement2.setTimestamp(6, java.sql.Timestamp.valueOf(todayTimestamp));
+                        preparedStatement2.setString(7, transactionExceptionReqeustDTO.getCc());
 
-                        
-                        Double branchTransactionDRLimit = resultSet.getDouble("BRANCH_TRANSACTION_LIMIT_DR");
-
-                        if(branchTransactionDRLimit > Double.parseDouble(transactionExceptionReqeustDTO.getAmount()))
+                        try(ResultSet resultSet2 = preparedStatement2.executeQuery())
                         {
-                            return "Clear";
+                            if(resultSet2.next())
+                            {
+                                Double branchDRLimit = resultSet.getDouble("BRANCH_LIMIT_DR");
+                                if(branchDRLimit > Double.parseDouble(resultSet2.getString("TODAY_TRANSACTION")))
+                                {
+                                    //String query2 = "SELECT BRANCH_TRANSACTION_LIMIT_DR FROM BRANCH WHERE BRANCH_CODE = ?;";
+                                    
+                                    Double branchTransactionDRLimit = resultSet.getDouble("BRANCH_TRANSACTION_LIMIT_DR");
+                                    logger.info(branchTransactionDRLimit);
+                                    if(branchTransactionDRLimit > Double.parseDouble(transactionExceptionReqeustDTO.getLocalEQ()))
+                                    {
+                                        return "Clear";
+                                    }
+                                    else
+                                    {
+                                        return "Amount Exceed Branch per Transaction Debit Limit";
+                                    }       
+
+                                }
+                                else
+                                {
+                                    return "Amount Exceed Branch Debit Limit";
+                                }
+                            }
                         }
-                        else
-                        {
-                            return "Amount Exceed Branch per Transaction Debit Limit";
-                        }       
-
-                    }
-                    else
-                    {
-                        return "Amount Exceed Branch Debit Limit";
-                    }
+                    }  
                 }
             }
         } 
@@ -286,7 +314,7 @@ public class TransactionExceptionService
     {
         try 
         {
-            if(accountUtils.getAvailableBalance(transactionExceptionReqeustDTO.getCc(), connection, accNo) >= Double.parseDouble(transactionExceptionReqeustDTO.getAmount()))
+            if(accountUtils.getAvailableBalance(transactionExceptionReqeustDTO.getCc(), connection, accNo) >= Double.parseDouble(transactionExceptionReqeustDTO.getLocalEQ()))
             {
                 return true;
             }

@@ -128,6 +128,15 @@ public class TransactionWriter {
 
         String seq2 = generateSequence(connection, "voucher_No_B2_Sequence");
 
+        logger.info(transactionPostingRequestDTO.getIdType());
+        logger.info(transactionPostingRequestDTO.getIdNo());
+
+        logger.info("========== DTO VALUES ==========");
+logger.info("ID Type: " + transactionPostingRequestDTO.getIdType());
+logger.info("ID No: " + transactionPostingRequestDTO.getIdNo());
+logger.info("Customer Name: " + transactionPostingRequestDTO.getCustomer_name());
+logger.info("================================");
+        
         Query query1 = new Query(query, seq1,
                                     voucherYear,
                                     "A" + refNo1,
@@ -148,8 +157,8 @@ public class TransactionWriter {
                                     null, null, null, null, null, null,
                                     "CUSTOMER",
                                     20401,
-                                    transactionPostingRequestDTO.getID_type(),
-                                    transactionPostingRequestDTO.getID_No(),
+                                    transactionPostingRequestDTO.getIdType(),
+                                    transactionPostingRequestDTO.getIdNo(),
                                     transactionPostingRequestDTO.getCustomer_name(),
                                     ftrID);
 
@@ -186,8 +195,8 @@ public class TransactionWriter {
                                     gl1.getCheckDigit(),
                                     "GL",
                                     40999,
-                                    transactionPostingRequestDTO.getID_type(),
-                                    transactionPostingRequestDTO.getID_No(),
+                                    transactionPostingRequestDTO.getIdType(),
+                                    transactionPostingRequestDTO.getIdNo(),
                                     transactionPostingRequestDTO.getCustomer_name(),
                                     ftrID);
 
@@ -222,8 +231,8 @@ public class TransactionWriter {
                                     gl2.getCheckDigit(),
                                     "GL",
                                     20999,
-                                    transactionPostingRequestDTO.getID_type(),
-                                    transactionPostingRequestDTO.getID_No(),
+                                    transactionPostingRequestDTO.getIdType(),
+                                    transactionPostingRequestDTO.getIdNo(),
                                     transactionPostingRequestDTO.getCustomer_name(),
                                     ftrID);
 
@@ -260,8 +269,8 @@ public class TransactionWriter {
                                     gl3.getCheckDigit(),
                                     "GL",
                                     40401,
-                                    transactionPostingRequestDTO.getID_type(),
-                                    transactionPostingRequestDTO.getID_No(),
+                                    transactionPostingRequestDTO.getIdType(),
+                                    transactionPostingRequestDTO.getIdNo(),
                                     transactionPostingRequestDTO.getCustomer_name(),
                                     ftrID);    
                                            

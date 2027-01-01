@@ -71,6 +71,12 @@ public class TransactionPostingService
     {
         try(Connection connection = datasource.getConnection())
         {
+            logger.info("========== POST TRANSACTION REQUEST ==========");
+logger.info("DTO: " + transactionPostingRequestDTO);
+logger.info("ID Type: " + transactionPostingRequestDTO.getIdType());
+logger.info("ID No: " + transactionPostingRequestDTO.getIdNo());
+logger.info("Customer Name: " + transactionPostingRequestDTO.getCustomer_name());
+logger.info("==============================================");
             SplitAccNo accNo = splitAccNo.splitAccNo(transactionPostingRequestDTO.getAccNo());
 
             String refNo1 = generateSequence(connection, "FCYTRANSACTION.REF_NO_SEQUENCE_2_1");
